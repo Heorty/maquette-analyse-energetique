@@ -16,16 +16,36 @@
 <main>
 <!-- ===== Accueil ===== -->
 <div class="page" data-page="accueil">
- <div class="l heros">
-  <div><h1>Comprenez votre maison avant de dépenser un euro en travaux.</h1>
-   <p>Voyez d’abord votre maison en 3D, gratuitement. Puis, si vous voulez, un petit boîtier mesure la température et vous aide à régler votre chauffage.</p>
-   <div class="boutons"><a class="bt plein" href="#commander" data-offre="gratuit">Voir ma maison, gratuit</a><a class="bt" href="#maison">Visiter la maison d’exemple</a></div></div>
-  <div id="slot-accueil"></div>
- </div>
- <section class="l"><h2>Comment ça marche</h2>
-  <ol class="etapes"><li><h3>Vous voyez votre maison</h3><p>La maquette 3D est gratuite.</p></li><li><h3>Vous posez le boîtier</h3><p>Avec le suivi à 5 € par mois. Il arrive par la poste.</p></li><li><h3>Il mesure</h3><p>Pendant 4 à 6 semaines, sans rien à faire.</p></li><li><h3>Vous réglez</h3><p>Trois conseils au maximum, puis on vérifie l’effet.</p></li></ol></section>
- <section class="l"><h2>Ce qu’on vous promet</h2>
-  <div class="trois"><div class="carte"><h3>Un calcul visible</h3><p>Chaque gain est expliqué. S’il n’y a rien à gagner, on le dit.</p></div><div class="carte"><h3>Un prix clair</h3><p>La maquette est gratuite, le suivi coûte 5 € par mois. Les commissions sont annoncées.</p></div><div class="carte"><h3>Aucun démarchage</h3><p>On ne vend pas de travaux et vos données ne sont pas revendues.</p></div></div></section>
+ <section id="une">
+  <div class="l"><h1>Payez moins de chauffage, mesures à l’appui</h1>
+   <div><p>Un boîtier suit la température chez vous. On vous dit quels réglages changer, puis on vérifie l’effet avec vos vraies mesures.</p>
+    <div class="boutons"><a class="bt plein" href="#commander" data-offre="suivi">Commencer le suivi</a><a class="bt" href="#commander" data-offre="gratuit">Voir ma maison d’abord, gratuit</a></div>
+    <p class="prix">5 € par mois, sans travaux et sans engagement.</p></div></div>
+  <svg id="courbe" role="img"></svg>
+  <p class="l" id="legende"></p>
+ </section>
+
+ <section class="l"><h2>Ce que vous saurez sur votre maison</h2>
+  <p class="intro">Une facture dit ce que vous avez payé. Elle ne dit pas pourquoi, ni quoi changer.</p>
+  <dl class="savoir">
+   <div><dt>Combien elle perd de chaleur</dt><dd><b>130 W</b> par degré d’écart avec dehors</dd></div>
+   <div><dt>Combien de temps elle reste chaude</dt><dd><b>55 h</b> d’inertie, donc on peut couper plus tôt</dd></div>
+   <div><dt>Quel réglage compte vraiment</dt><dd><b id="s-c"></b> par an en passant de 20 à 19 °C</dd></div>
+   <div><dt>Si ça a marché</dt><dd><b>Avant et après</b>, semaine par semaine</dd></div>
+  </dl><p class="n">Réponses de la maison d’exemple. Les vôtres viendront de votre boîtier.</p></section>
+
+ <section class="l"><h2>Ce que vous pouvez gagner</h2>
+  <div class="deux gains"><div><b>40 à 90 €</b><span>par an avec un poêle à granulés moyen</span></div><div><b>140 à 300 €</b><span>par an avec une facture de chauffage de 2 000 €</span></div></div>
+  <p class="intro">Ce sont des estimations, pas encore des résultats de clients. Le suivi coûte 60 € par an : si vos mesures montrent qu’il n’y a rien à gagner, on vous le dit et vous arrêtez.</p></section>
+
+ <section class="l parcours"><div><h2>Commencez par voir votre maison</h2>
+   <ol class="etapes suite"><li><h3>Votre maison en 3D, gratuite</h3><p>Une première idée de vos pertes, avec votre surface et votre chauffage.</p></li><li><h3>Le boîtier arrive par la poste</h3><p>Vous le posez dans la pièce principale, sans outil.</p></li><li><h3>Vos mesures remplacent les estimations</h3><p>Il faut 4 à 6 semaines pour connaître votre maison.</p></li><li><h3>Vous réglez, on vérifie</h3><p>Trois conseils au maximum, un à la fois.</p></li></ol>
+   <div class="boutons"><a class="bt" href="#maison">Essayer la maison d’exemple</a></div></div>
+  <div id="slot-accueil"></div></section>
+
+ <section class="l"><h2>Ce qu’on ne fera pas</h2>
+  <div class="trois"><div><h3>Vous vendre des travaux</h3><p>On cherche d’abord ce qui se règle sans dépenser.</p></div><div><h3>Revendre vos données</h3><p>Elles servent à votre suivi, et vous pouvez tout supprimer.</p></div><div><h3>Promettre un chiffre au hasard</h3><p>Chaque gain est expliqué, avec sa marge d’erreur.</p></div></div>
+  <div class="boutons fin"><a class="bt plein" href="#commander" data-offre="suivi">Commencer le suivi</a><a class="bt" href="#tarifs">Voir les tarifs</a></div></section>
 </div>
 
 <!-- ===== Le boîtier ===== -->
@@ -60,10 +80,10 @@
 
 <!-- ===== Tarifs ===== -->
 <div class="page" data-page="tarifs" hidden>
- <div class="l entete"><h1>Votre maison en 3D, gratuitement</h1><p>Vous prenez le suivi seulement si vous voulez aller plus loin.</p></div>
+ <div class="l entete"><h1>Le suivi, 5 € par mois</h1><p>Pour commencer sans rien payer, regardez d’abord votre maison en 3D.</p></div>
  <div class="l offres">
-  <div class="carte"><h3>Maquette</h3><span class="montant">Gratuit</span><ul><li>Votre maison en 3D</li><li>Soleil et climat</li><li>Solaire et eau de pluie</li><li>Estimation avec une facture et la surface</li></ul><a class="bt" href="#commander" data-offre="gratuit">Voir ma maison</a></div>
-  <div class="carte phare"><h3>Suivi avec boîtier</h3><span class="montant">5 € <small>par mois</small></span><p>Plus une caution de 30 €, rendue au retour du boîtier.</p><ul><li>Tout ce qui est dans la maquette</li><li>Le boîtier chez vous</li><li>Pertes et inertie mesurées</li><li>Trois conseils au maximum</li><li>Comparaison avant et après</li></ul><a class="bt plein" href="#commander" data-offre="suivi">S’abonner au suivi</a></div>
+  <div class="carte phare"><h3>Suivi avec boîtier</h3><span class="montant">5 € <small>par mois</small></span><p>Plus une caution de 30 €, rendue au retour du boîtier.</p><ul><li>Le boîtier chez vous</li><li>Vos pertes de chaleur, mesurées</li><li>Trois conseils au maximum</li><li>L’effet vérifié, avant et après</li><li>Votre maison en 3D</li></ul><a class="bt plein" href="#commander" data-offre="suivi">S’abonner au suivi</a></div>
+  <div class="carte"><h3>Premier aperçu</h3><span class="montant">Gratuit</span><ul><li>Votre maison en 3D</li><li>Soleil et climat</li><li>Solaire et eau de pluie</li><li>Estimation avec une facture et la surface</li></ul><a class="bt" href="#commander" data-offre="gratuit">Voir ma maison</a></div>
  </div>
  <p class="l n">Sans engagement, vous arrêtez quand vous voulez. Un boîtier dans une deuxième pièce : 2 € par mois, avec la même caution. Prix envisagés, à tester.</p>
 </div>
@@ -74,7 +94,7 @@
  <div class="l form"><div class="carte">
   <div class="avance" aria-hidden="true"><i></i><i></i><i></i></div>
   <form id="f-commande" novalidate>
-   <fieldset data-etape="0"><legend>Votre offre</legend><label><input type="radio" name="offre" id="o-gratuit" value="Maquette, gratuite">Maquette de ma maison, gratuite</label><label><input type="radio" name="offre" id="o-suivi" value="Suivi avec boîtier, 5 € par mois" checked>Suivi avec boîtier, 5 € par mois</label></fieldset>
+   <fieldset data-etape="0"><legend>Votre offre</legend><label><input type="radio" name="offre" id="o-gratuit" value="Premier aperçu en 3D, gratuit">Premier aperçu en 3D, gratuit</label><label><input type="radio" name="offre" id="o-suivi" value="Suivi avec boîtier, 5 € par mois" checked>Suivi avec boîtier, 5 € par mois</label></fieldset>
    <fieldset data-etape="1" hidden><legend>Votre maison</legend><label>Nom<input type="text" id="nom" autocomplete="off"></label><label>Adresse<input type="text" id="adresse" autocomplete="off" required></label><label>Surface chauffée en m²<input type="number" id="surface" placeholder="77"></label><label>Chauffage principal<select id="chauffage"><option>Poêle à granulés</option><option>Gaz</option><option>Électricité</option><option>Fioul</option><option>Bûches</option></select></label></fieldset>
    <fieldset data-etape="2" hidden><legend>Récapitulatif</legend><table><tr><td>Offre</td><td id="r-offre"></td></tr><tr id="r-caution"><td>Caution, rendue au retour</td><td>30 €</td></tr><tr><td id="r-lieu">Livraison</td><td id="r-adresse"></td></tr></table><p class="n" id="r-paie" style="margin:12px 0">Le paiement se ferait ici, chez un prestataire de paiement. Cette démonstration ne demande aucune carte.</p><label><input type="checkbox" id="accord" required><span>J’accepte que mes réponses<span id="r-mes"> et les mesures</span> servent à mon analyse.</span></label></fieldset>
    <div class="boutons"><button type="button" id="retour" hidden>Retour</button><button class="plein" id="suite">Continuer</button></div>

@@ -124,3 +124,20 @@ nav a.bt[aria-current=page]{color:var(--fond)}
 @media(max-width:700px){#nav-site{flex-wrap:wrap;overflow:visible;gap:2px}#nav-site a{padding:12px 8px}#nav-site a.bt{padding:0 12px;margin-left:0}}
 
 #demo{margin:0;padding:8px 20px;max-width:none;text-align:center;font-size:14px;background:var(--encre);color:var(--fond)}.app #demo{display:none}
+
+/* accueil : la journée de chauffe en grand, puis ce qu'on apprend et ce qu'on gagne */
+#une{background:#18262d;color:#fff;overflow:hidden}
+#une>.l:first-child{display:grid;grid-template-columns:7fr 5fr;gap:20px 48px;align-items:end;padding-top:56px;padding-bottom:12px}
+#une h1{font-size:clamp(38px,5.6vw,72px);line-height:1.02;margin:0;text-wrap:balance}#une p{font-size:19px}#une .prix{font-size:16px;color:#c5d1d6;margin-top:10px}
+#une .bt{background:none;border-color:#7f939c;color:#fff}#une .bt.plein{background:#e0686a;border-color:#e0686a;color:#1b0b0b}
+#courbe{display:block;width:100%;height:clamp(230px,38vh,340px)}#courbe text{fill:#fff;font:700 16px var(--titre)}#courbe .noir{fill:#18262d}
+#une #legende{font-size:16px;color:#c5d1d6;max-width:1140px;padding-top:4px;padding-bottom:26px}
+.intro{font-size:19px;margin-top:10px}
+[data-page=accueil]>section.l{padding-top:64px}[data-page=accueil] h2{font-size:clamp(27px,3.2vw,38px);line-height:1.1}
+.savoir{margin:22px 0 10px}.savoir div{display:grid;grid-template-columns:5fr 7fr;gap:4px 32px;align-items:baseline;padding:16px 0;border-top:1px solid var(--trait)}
+.savoir dt{font-size:19px}.savoir dd{margin:0;font-size:18px;color:var(--doux)}.savoir b{font:700 28px/1.1 var(--titre);color:var(--encre)}
+.gains{margin:20px 0 18px}.gains b{display:block;font:700 clamp(36px,5vw,60px)/1 var(--titre);color:var(--pre);letter-spacing:-.02em}.gains span{display:block;margin-top:8px;font-size:18px}
+.parcours{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}
+.suite{grid-template-columns:1fr}.suite li{display:grid;grid-template-columns:40px 1fr;border:0;padding:8px 0}.suite li::before{grid-row:1/3;margin:0;font-size:26px}
+.fin{margin-top:34px}
+@media(max-width:900px){#une>.l:first-child{grid-template-columns:1fr;padding-top:34px}.parcours{grid-template-columns:1fr;gap:22px}.savoir div{grid-template-columns:1fr}.suite{grid-template-columns:1fr}}

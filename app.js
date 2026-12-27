@@ -171,6 +171,24 @@ const py=y=>11.25-y,poly=p=>`<polygon points="${p.map(([x,y])=>x+','+py(y)).join
 const plan=[['Pièce',.3,7.37,2.58,10.95],['Pièce',.3,4.14,2.58,7.27],['Couloir',2.68,5.07,4.58,10.95],['Chambre',4.68,8.18,7.8,10.95],['Pièce',4.68,6.48,7.8,8.08],['',4.68,5.16,5.2,6.38],['Escalier',5.3,5.16,7.8,6.38]].map(([n,a,b,c,d])=>poly([[a,b],[c,b],[c,d],[a,d]])+nom(n,(a+c)/2,(b+d)/2)).join('')+poly([[.3,.3],[7.8,.3],[7.8,5.07],[2.68,5.07],[2.68,4.04],[.3,4.04]])+nom('Séjour et cuisine',3.6,2)+`<circle cx="2.9" cy="${py(4.3)}" r=".27" fill="var(--pre)"/>${nom('boîtier',4,4.2)}<rect x="7.1" y="${py(2.85)}" width=".55" height=".55" fill="var(--volet)"/>${nom('poêle',7.2,3.1)}`;
 tous('[data-plan]').forEach(g=>{g.setAttribute('viewBox','0 0 8.1 11.25');g.innerHTML=plan});
 
+// ---- Accueil : la journée de la maison d'exemple, avant et après deux réglages
+const UNE=(()=>{const garde={...M};Object.assign(M,EXEMPLE);const av={c:20,d1:5,f1:8.5,d2:17,f2:22},ap={...av,c:19,d1:6},A=simuler(av),B=simuler(ap),g=t=>Math.round((moyenne(A)-moyenne(t))*pertes()*24*220/1000*kwhPrix()/5)*5,u={A,B,av,ap,g:g(B),c:g(simuler({...av,c:19}))};Object.assign(M,garde);return u})();
+$('s-c').textContent=`≈ ${UNE.c} €`;
+$('legende').textContent=`Une journée de janvier dans la maison d’exemple : 19 °C au lieu de 20, allumage à 6 h au lieu de 5. Environ ${UNE.g} € de moins par an, et encore ${fr(lire(UNE.B,8))}\u00a0°C au lever.`;
+$('courbe').setAttribute('aria-label',$('legende').textContent);
+function courbe(){
+ const s=$('courbe'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
+ const x=h=>h/24*W,bas=H-46,y=t=>28+(20.3-t)/3.6*(bas-70),L=t=>t.map((v,i)=>(i?'L':'M')+x(i/4).toFixed(1)+' '+y(v).toFixed(1)).join(''),large=W>700;
+ const arrets=Array.from({length:25},(_,h)=>`<stop offset="${h/24}" stop-color="${couleur(lire(UNE.B,h)+.6)}"/>`).join('');
+ let o=`<defs><linearGradient id="une-g">${arrets}</linearGradient></defs><path d="${L(UNE.A)}L${W} ${bas}L0 ${bas}Z" fill="#fff" opacity=".13"/><path d="${L(UNE.B)}L${W} ${bas}L0 ${bas}Z" fill="url(#une-g)"/><path d="${L(UNE.A)}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>`;
+ const mot=(h,t,s,k='',a='middle')=>`<text x="${x(h)}" y="${t}" text-anchor="${a}" class="${k}">${s}</text>`;
+ o+=mot(large?19.5:19.4,y(20)-11,'Avant, 20\u00a0°C')+mot(large?19.5:19.4,y(19)+24,large?'Après, 19\u00a0°C':'19\u00a0°C','noir');
+ const yl=y(lire(UNE.B,8));o+=`<line x1="${x(8)}" x2="${x(8)}" y1="${yl}" y2="${bas}" stroke="#18262d" stroke-width="2"/><circle cx="${x(8)}" cy="${yl}" r="7" fill="#fff" stroke="#18262d" stroke-width="3"/>`+mot(8.25,bas-16,'Lever, '+fr(lire(UNE.B,8))+'\u00a0°C','noir','start');
+ o+=`<rect x="0" y="${bas}" width="${W}" height="46" fill="#18262d"/>`;
+ for(const[a,b]of[[UNE.ap.d1,UNE.ap.f1],[UNE.ap.d2,UNE.ap.f2]])o+=`<rect x="${x(a)}" y="${bas+4}" width="${x(b)-x(a)}" height="8" rx="4" fill="#e0686a"/>`;
+ o+=mot((UNE.ap.d2+UNE.ap.f2)/2,bas+34,'poêle allumé');for(const h of large?[3,6,12,15]:[6,12])o+=mot(h,bas+34,h+' h');
+ s.innerHTML=o}
+
 // ---- Pages
 function aller(){
  const h=location.hash.slice(1),avant=APP.includes(page);page=document.querySelector(`[data-page="${CSS.escape(h)}"]`)||h==='maison'?h:'accueil';
@@ -181,6 +199,6 @@ function aller(){
  $('panneau').hidden=page==='maison';$('panneau').scrollTop=0;
  if(app)$('slot-app').append(scene);else if(page==='accueil')$('slot-accueil').append(scene);
  if(!app){stop();heure=14;vue='ext'}else if(!avant){heure=M.lever;vue='etage'}
- voir(vue);maj();if(!app)scrollTo(0,0);
+ voir(vue);maj();if(!app)scrollTo(0,0);if(page==='accueil')courbe();
 }
-addEventListener('hashchange',aller);addEventListener('resize',maj);aller();
+addEventListener('hashchange',aller);addEventListener('resize',()=>{maj();if(page==='accueil')courbe()});aller();
