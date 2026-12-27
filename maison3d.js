@@ -32,9 +32,9 @@ async function go(){
  oc.addEventListener('change',wake);
 
  const NUIT=new THREE.Color('#1b2a44'),AUBE=new THREE.Color('#e9c9b4'),JOUR=new THREE.Color('#cfe0ee');
- let dernierSoleil='';
+ let dernierSoleil='',saisonFaite=false;
  function soleil(heure){
-  const[e,a]=soleilDe(15,heure-1),A=a*Math.PI/180,E=e*Math.PI/180;
+  const[e,a]=soleilDe(saisonFaite?195:15,heure-(saisonFaite?2:1)),A=a*Math.PI/180,E=e*Math.PI/180;
   const leve=e>0&&e>D.horizon[Math.round(a)%360];          // au-dessus des crêtes ?
   const jour=Math.max(0,Math.min(1,(e+6)/14));
   if(jour<.5)ciel.copy(NUIT).lerp(AUBE,jour*2);else ciel.copy(AUBE).lerp(JOUR,jour*2-1);
@@ -49,7 +49,7 @@ async function go(){
  const NS='http://www.w3.org/2000/svg',traits=boite.querySelector('#traits');
  for(const t of bulles){t.trait=document.createElementNS(NS,'g');t.trait.innerHTML='<line/><circle r="4.5"/>';t.trait.style.setProperty('--c',t.style.getPropertyValue('--c'));traits.append(t.trait)}
  function placer(){
-  const e=window.etat(),w=boite.clientWidth,h=boite.clientHeight,hautMin=e.app?(w<900?138:84):8,basMax=h-(e.app?e.marge+8:66),pris=[],p=new THREE.Vector3();
+  const e=window.etat(),w=boite.clientWidth,h=boite.clientHeight,hautMin=e.app?(w<900?164:vueFaite==='ext'?142:84):8,basMax=h-(e.app?e.marge+8:66),pris=[],p=new THREE.Vector3();
   p.copy(V(4,5,3)).project(cam);const cx=(p.x+1)/2*w,cy=(1-p.y)/2*h,ecart=e.vue==='ext'?Math.min(w,h)*.15:0,L=[];
   for(const t of bulles){const vis=t.dataset.v.split(' ').includes(e.vue)&&(!t.dataset.ou||t.dataset.ou==='hors-etage'&&!(e.app&&e.vue==='etage')||e.app&&(t.dataset.ou==='app'||t.dataset.ou==='avance'&&e.avance));
    p.copy(V(...t.dataset.p.split(',').map(Number))).project(cam);
@@ -72,10 +72,12 @@ async function go(){
  function maj(){
   const e=window.etat();
   if(e.vue!==vueFaite)voir(e.vue);
+  if(!!e.ete!==saisonFaite){saisonFaite=!!e.ete;for(const[G,h,v]of SOLS)G.setAttribute('color',saisonFaite?v:h);bande.material.color.set(saisonFaite?'#6f8a4c':'#d3dade');for(const x of ETE)x.visible=saisonFaite;dernierSoleil=''}
+  const k0=e.ete?6.4:0; // l'été, la même échelle de couleur, décalée : jaune à 24 °C, orange à 27
   if(e.heure!==dernierSoleil){dernierSoleil=e.heure;soleil(e.heure)}
-  lueur.intensity=e.feu&&e.vue==='etage'?14:0;teinte(sols.userData.salon.material.color,e.salon);
-  for(const k of['chambre','bureau']){const c=sols.userData[k].material;c.opacity=e.avance?.72:.55;if(e.avance)teinte(c.color,e[k]);else c.color.set('#8d979c')}
-  cam.setViewOffset(boite.clientWidth,boite.clientHeight,0,e.marge/2-(e.marge?(boite.clientWidth<900?66:38):0),boite.clientWidth,boite.clientHeight);
+  lueur.intensity=e.feu&&e.vue==='etage'?14:0;teinte(sols.userData.salon.material.color,e.salon-k0);
+  for(const k of['chambre','bureau']){const c=sols.userData[k].material;c.opacity=e.avance?.72:.55;if(e.avance)teinte(c.color,e[k]-k0);else c.color.set('#8d979c')}
+  cam.setViewOffset(boite.clientWidth,boite.clientHeight,0,e.marge/2-(e.marge?(boite.clientWidth<900?78:38):0),boite.clientWidth,boite.clientHeight);
   braise.emissive.set(e.feu?'#ff7a1a':'#000000');braise.color.set(e.feu?'#3a1c0c':'#111111');
   wake();
  }
@@ -100,16 +102,17 @@ async function go(){
 function soleilDe(j,ut){const g=2*Math.PI/365*(j-1+(ut-12)/24),c=Math.cos,s=Math.sin,L=45.5*Math.PI/180,eq=229.18*(.000075+.001868*c(g)-.032077*s(g)-.014615*c(2*g)-.040849*s(2*g)),d=.006918-.399912*c(g)+.070257*s(g)-.006758*c(2*g)+.000907*s(2*g),H=((ut*60+eq+4*6)/4-180)*Math.PI/180;
  return[Math.asin(s(L)*s(d)+c(L)*c(d)*c(H))*180/Math.PI,(Math.atan2(-c(d)*s(H),s(d)*c(L)-c(d)*s(L)*c(H))*180/Math.PI+360)%360]}
 
+const SOLS=[],ETE=[];let bande; // couleurs du sol selon la saison, feuilles d'été
 const NEIGE=[.82,.87,.92]; // une journée de janvier : le sol est enneigé
 // Réunit les objets d'un même calque pour alléger le dessin
 function fusion(S,g){const M=new Map(),v=new THREE.Vector3(),nm=new THREE.Matrix3();fus[g]=[];
  for(const q of parts)if(q.g==g)q.o.traverse(o=>{if(!o.isMesh)return;const k=/^(Vitrage|Grillage)/.test(o.material.name)?'verre':'plein';if(!M.has(k))M.set(k,[]);M.get(k).push(o)});
  for(const[k,L]of M){let nv=0,ni=0;for(const o of L){nv+=o.geometry.attributes.position.count;ni+=o.geometry.index.count}
-  const P=new Float32Array(nv*3),N=new Int8Array(nv*3),C=new Uint16Array(nv*3),I=new Uint32Array(ni);let a=0,b=0;
+  const P=new Float32Array(nv*3),N=new Int8Array(nv*3),C=new Uint16Array(nv*3),E=new Uint16Array(nv*3),I=new Uint32Array(ni);let a=0,b=0;
   for(const o of L){const p=o.geometry.attributes.position,n=o.geometry.attributes.normal,c=o.geometry.attributes.color,x=o.geometry.index,k0=o.material.color.toArray(),uc=o.material.vertexColors&&c,ng=g=='ter'||g=='rel'?.78:0;nm.getNormalMatrix(o.matrixWorld);
-   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray(P,(a+i)*3);v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();for(let j=0;j<3;j++){N[(a+i)*3+j]=Math.round(v.getComponent(j)*127);C[(a+i)*3+j]=Math.round(Math.min(1,(uc?c.getComponent(i,j):k0[j])*(1-ng)+NEIGE[j]*ng)*65535)}}
+   for(let i=0;i<p.count;i++){v.fromBufferAttribute(p,i).applyMatrix4(o.matrixWorld).toArray(P,(a+i)*3);v.fromBufferAttribute(n,i).applyMatrix3(nm).normalize();for(let j=0;j<3;j++){N[(a+i)*3+j]=Math.round(v.getComponent(j)*127);C[(a+i)*3+j]=Math.round(Math.min(1,(uc?c.getComponent(i,j):k0[j])*(1-ng)+NEIGE[j]*ng)*65535);E[(a+i)*3+j]=Math.round(Math.min(1,(uc?c.getComponent(i,j):1)*k0[j])*65535)}}
    for(let i=0;i<x.count;i++)I[b+i]=x.getX(i)+a;a+=p.count;b+=x.count}
-  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3,true));G.setAttribute('color',new THREE.BufferAttribute(C,3,true));G.setIndex(new THREE.BufferAttribute(I,1));
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.BufferAttribute(P,3));G.setAttribute('normal',new THREE.BufferAttribute(N,3,true));G.setAttribute('color',new THREE.BufferAttribute(C,3,true));G.setIndex(new THREE.BufferAttribute(I,1));if(g=='ter'||g=='rel')SOLS.push([G,G.attributes.color,new THREE.BufferAttribute(E,3,true)]);
   const t=k=='verre',e=new THREE.Mesh(G,new THREE.MeshLambertMaterial({vertexColors:true,side:2,transparent:t,opacity:t?.32:1,depthWrite:!t}));e.castShadow=!t&&g!='ter'&&g!='rel';e.receiveShadow=g!='rel';S.add(e);fus[g].push(e)}}
 
 // Bande verte qui ferme le jour entre le terrain détaillé et le relief
@@ -117,14 +120,14 @@ function raccord(S){const q=parts.find(q=>q.l=='rel'),rr=new THREE.Raycaster(),P
  const terre=(x,y)=>{const a=Math.max(0,Math.min(98.99,(x+17)*2)),b=Math.max(0,Math.min(98.99,(y+24)*2)),i=a|0,j=b|0,u=a-i,v=b-j,s=D.sol;return(s[j][i]*(1-u)+s[j][i+1]*u)*(1-v)+(s[j+1][i]*(1-u)+s[j+1][i+1]*u)*v};
  for(let x=-17;x<33;x+=1)L.push([x,-24,0,-1]);for(let y=-24;y<26;y+=1)L.push([33,y,1,0]);for(let x=33;x>-17;x-=1)L.push([x,26,0,1]);for(let y=26;y>=-24;y-=1)L.push([-17,y,-1,0]);
  let z0=0;for(const[x,y,a,b]of L){let z=null;for(const d of[.1,.5,1.2,2.5]){rr.set(V(x+a*d,y+b*d,300),new THREE.Vector3(0,-1,0));const t=rr.intersectObject(q.o,true)[0];if(t){z=t.point.y;break}}z0=z??z0;const t=terre(x,y);P.push(...V(x+a*.04,y+b*.04,Math.min(t,z0)-1.5),...V(x+a*.04,y+b*.04,Math.max(t,z0)+.02))}
- for(let i=0;i<L.length-1;i++)I.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();S.add(new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:'#d3dade',side:2})))}
+ for(let i=0;i<L.length-1;i++)I.push(2*i,2*i+1,2*i+2,2*i+1,2*i+3,2*i+2);const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setIndex(I);g.computeVertexNormals();S.add(bande=new THREE.Mesh(g,new THREE.MeshLambertMaterial({color:'#d3dade',side:2})))}
 
 // Feuilles des arbres (en janvier, seules les persistantes restent)
 function feuillage(S,A){const o=new THREE.Object3D(),c=new THREE.Color(),a=new THREE.Color(),b=new THREE.Color();o.rotation.order='ZYX';let s=7;const al=()=>(s=(s*16807)%2147483647)/2147483647;
- for(const f of D.feuilles){if(!f.persistant)continue;const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(f.tri,3));g.computeVertexNormals();
+ for(const f of D.feuilles){const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(f.tri,3));g.computeVertexNormals();
   const m=new THREE.InstancedMesh(g,new THREE.MeshLambertMaterial({side:2}),Math.ceil(f.n*.35));a.setRGB(...f.a);b.setRGB(...f.b);
   for(let i=0;i<m.count;i++){const k=(f.debut+i)*7;o.position.set(A[k]/100,A[k+1]/100,A[k+2]/100);o.rotation.set(A[k+3]/1e4,A[k+4]/1e4,A[k+5]/1e4,'ZYX');o.scale.setScalar(A[k+6]/1000*f.k*1.55);o.updateMatrix();m.setMatrixAt(i,o.matrix);m.setColorAt(i,c.copy(a).lerp(b,al()).multiplyScalar(1.15))}
-  m.rotation.x=-Math.PI/2;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;S.add(m);feu.push(m)}}
+  m.rotation.x=-Math.PI/2;m.castShadow=m.receiveShadow=true;m.frustumCulled=false;S.add(m);feu.push(m);if(!f.persistant){m.visible=false;ETE.push(m)}}}
 
 // Sol de chaque pièce : le séjour prend la couleur de sa température, les autres restent grises (pas de mesure)
 const ECHELLE=[[15,'#5b9fc4'],[17.7,'#f1cf7a'],[21,'#df6b3a']].map(([t,c])=>[t,new THREE.Color(c)]);

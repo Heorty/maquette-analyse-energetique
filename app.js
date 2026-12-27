@@ -1,10 +1,14 @@
 // Pages, frise de la journée, commande. Tout fonctionne même si la 3D ne charge pas.
 const $=i=>document.getElementById(i),tous=s=>document.querySelectorAll(s);
 const scene=window.scene3d=$('t-scene').content.firstElementChild,$q=s=>scene.querySelector(s);
-const APP=['maison','menu','habitudes','reglages','conseils','suivi','pieces','historique','chiffres','mon-boitier'];
+const APP=['maison','menu','habitudes','reglages','conseils','suivi','pieces','historique','chiffres','mon-boitier','semaine','bilan','vacances','entretien','proche'];
 // Les deux abonnements : changer un prix ou un nombre de capteurs ici suffit, tout le site suit.
 const OFFRES={essentiel:{nom:'Essentiel',prix:5,capteurs:1},avance:{nom:'Avancé',prix:10,capteurs:3}},CAUTION=50; // euros par mois ; caution par capteur
-const AVANCEES=['pieces','historique','chiffres'];let avance=false;
+const AVANCEES=['pieces','historique','chiffres','vacances','entretien','proche'];
+// Ce qui donne une raison de rester abonné. Mettre false pour retirer une idée de tout le tableau de bord.
+const FIDELITE={semaine:true,bilan:true,vacances:true,entretien:true,proche:true};
+const HIVERNALES=['suivi','historique','chiffres','vacances','entretien']; // pages qui n'ont de sens que l'hiver
+let ete=false;let avance=false;
 const calme=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const fr=(x,d=1)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const hm=h=>{const m=Math.round(h*60)%60;return Math.floor(h)+'\u00a0h'+(m?'\u00a0'+String(m).padStart(2,'0'):'')};
@@ -19,7 +23,7 @@ const ENERGIES={
  elec:{nom:'Radiateurs électriques',court:'radiateurs',prix:.2,l:'Prix, € le kWh',par:1,utile:1,u:'kWh'},
  pac:{nom:'Pompe à chaleur',court:'pompe à chaleur',prix:.2,l:'Prix, € le kWh',par:1,utile:2.8,u:'kWh'}};
 // s_ : du lundi au vendredi, w_ : le week-end. Présence (lever, départ, retour, coucher), puis horaires actuels du chauffage.
-const EXEMPLE={surface:77,toit:'inconnu',murs:'inconnu',vitres:'inconnu',energie:'granules',kw:15,prix:406,fragile:false,c:20,ta:16,tn:16,
+const EXEMPLE={surface:77,toit:'inconnu',murs:'inconnu',vitres:'inconnu',energie:'granules',kw:15,prix:406,fragile:false,clim:false,c:20,ta:16,tn:16,ce:26,
  s_lever:7.5,s_vide:true,s_dep:9,s_ret:18.5,s_cou:22.5,s_d1:5,s_f1:8.5,s_d2:17,s_f2:22,
  w_lever:8.5,w_vide:false,w_dep:10,w_ret:17,w_cou:23,w_d1:6,w_f1:10,w_d2:17,w_f2:22.5};
 const HEURES=['d1','f1','d2','f2'];
@@ -74,13 +78,32 @@ function chercher(){
 // ---- Les pièces : le salon et deux autres, qui suivent le salon et perdent un peu plus vers dehors (exemple)
 const PIECES=[{k:'salon',nom:'Salon',c:'#c2561f',dash:''},{k:'chambre',nom:'Chambre',c:'#2a6f97',dash:'7 4',b:.15},{k:'bureau',nom:'Bureau',c:'#6f5aa8',dash:'2 4',b:.06}];
 const vapeur=t=>6.112*Math.exp(17.62*t/(243.12+t));
-function pieces(S){return PIECES.map(P=>{if(!P.b)return S.map(d=>d.T);let T=16,o;for(let s=0;s<2;s++)o=S.map((d,j)=>d.T.map((v,k)=>k?(T+=((v-T)-P.b*(T-dehors(j,k/4)))*.25/4):T));return o})}
+function pieces(S,dh=dehors){return PIECES.map(P=>{if(!P.b)return S.map(d=>d.T);let T=16,o;for(let s=0;s<2;s++)o=S.map((d,j)=>d.T.map((v,k)=>k?(T+=((v-T)-P.b*(T-dh(j,k/4)))*.25/4):T));return o})}
 let PI=pieces(AVANT);
-const moy=t=>somme(t)/t.length,humide=t=>Math.round(52*vapeur(moy(ESSAI[jour].T))/vapeur(t));
+const moy=t=>somme(t)/t.length,humide=t=>Math.round(52*vapeur(moy(salon()))/vapeur(t));
 
 let heure=M.s_lever,joue=0,vue='ext',page='accueil',plage='jour';
-const salon=()=>ESSAI[jour].T,type=()=>JOURS[jour].t,lever=()=>M[type()+'lever'];
-window.etat=()=>({heure,vue,page,avance,app:APP.includes(page),salon:lire(salon(),heure),chambre:lire(PI[1][jour],heure),bureau:lire(PI[2][jour],heure),feu:allume(R,heure,type()),marge:APP.includes(page)?$('bas').offsetHeight+16:0});
+// ---- L'été : mêmes murs, même calcul. La fraîcheur entre la nuit, les volets la gardent le jour.
+const JETE=[['jeudi 8',-1],['vendredi 9',0],['samedi 10',1],['dimanche 11',2],['lundi 12',1.5],['mardi 13',.5],['mercredi 14',1]].map(([nom,e],i)=>({nom,e,t:JOURS[i].t,court:nom.slice(0,3)+' '+nom.split(' ')[1]}));
+// température dehors sur 24 h, entre un minimum à 5 h et un maximum à 16 h
+const courbeEte=(min,max,h)=>{const q=h>=5&&h<=16?(1-Math.cos((h-5)/11*Math.PI))/2:(1+Math.cos(((h+24-16)%24)/13*Math.PI))/2;return min+(max-min)*q};
+const dehorsEte=(j,h)=>courbeEte(17+JETE[j].e,31+JETE[j].e,h);
+// sage : volets et fenêtres fermés dès qu'il fait plus chaud dehors, tout ouvert la nuit. Sinon : volets ouverts, on aère le soir.
+function simulerEte(sage,J=JETE,dh=dehorsEte){const H=pertes(),C=reserve()*1.3,dt=.25;let T=25,S,ferme=false;
+ for(let s=0;s<3;s++)S=J.map((D,j)=>{const t=[T],Q=[],F=[],O=[];for(let k=0;k<96;k++){const h=k*dt,ext=dh(j,h);
+  if(ext>T-.5)ferme=true;else if(ext<T-1)ferme=false;
+  const jourLeve=h>=6.5&&h<21.5,volets=sage&&ferme&&jourLeve,air=sage?!ferme&&!jourLeve||!ferme&&(h<9||h>19):h>=20&&h<23.5||h>=6.5&&h<8;
+  const soleil=Math.max(0,Math.sin((h-6)/15.5*Math.PI))*1500*M.surface/77*(volets?.35:1);
+  T+=(H*(ext-T)+soleil+250+(air?(sage?230:300)*(ext-T):0))*dt/C;let q=0;if(M.clim&&moment(D.t,h)==='la'&&T>M.ce){q=(T-M.ce)*C/1000/3;T=M.ce}
+  Q.push(q);F.push(volets);O.push(air);t.push(T)}return{T:t,Q,F,O}});return S}
+// la chambre, côté nord, reste un peu plus fraîche ; le bureau, sous les toits, un peu plus chaud
+const piecesEte=()=>[0,-.9,.7].map(e=>ES().map(d=>d.T.map(t=>t+e)));
+const plages=(L)=>{const P=[];L.forEach((v,k)=>{if(!v)return;const d=P.at(-1);if(d&&d[1]===k/4)d[1]+=.25;else P.push([k/4,k/4+.25])});return P};
+let ETE_AV=simulerEte(false),ETE_ES=simulerEte(true),essaiEte=false,PIE;
+const maxi=S=>Math.max(...S.flatMap(d=>d.T)),climKwh=S=>somme(S.flatMap(d=>d.Q));
+const JJ=()=>ete?JETE:JOURS,AV=()=>ete?ETE_AV:AVANT,ES=()=>ete?(essaiEte?ETE_ES:ETE_AV):ESSAI,PP=()=>ete?PIE:PI,ext=(j,h)=>ete?dehorsEte(j,h):dehors(j,h),teinte=t=>couleur(ete?t-6.4:t),mois_=()=>ete?'juillet':'janvier',essayer=()=>ete?essaiEte:modifie();
+const salon=()=>ES()[jour].T,type=()=>JJ()[jour].t,lever=()=>M[type()+'lever'];
+window.etat=()=>({heure,vue,page,avance,ete:ete&&APP.includes(page),app:APP.includes(page),salon:lire(salon(),heure),chambre:lire(PP()[1][jour],heure),bureau:lire(PP()[2][jour],heure),feu:!ete&&allume(R,heure,type()),marge:APP.includes(page)?$('bas').offsetHeight+16:0});
 const signal=()=>dispatchEvent(new Event('maj'));
 
 // ---- L'historique : en haut la température mesurée, en bas la consommation estimée. En Avancé, tout ce qui a une poignée se déplace.
@@ -106,40 +129,49 @@ const MOTS={la:'Vous êtes là',nuit:'Nuit',vide:'Absents'};
 const moments=t=>{const P=presence(t),L=[];let x=0;P.forEach(([a,b],i)=>{if(a>x)L.push([i?'vide':'nuit',x,a]);L.push(['la',a,b]);x=b});if(x<24)L.push(['nuit',x,24]);return L};
 function graphe(){
  const W=$('frise').clientWidth;if(!W)return;
- const jours=plage==='jour'?[jour]:JOURS.map((_,j)=>j),n=jours.length,px=(j,h)=>X((jours.indexOf(j)+h/24)*24/n),tous_=jours.flatMap(j=>[...ESSAI[j].T,...AVANT[j].T]);
- const bas=Math.min(15,Math.floor(Math.min(...tous_))),haut=Math.max(21.5,Math.ceil(Math.max(...tous_))+.5),y=t=>BT-(t-bas)/(haut-bas)*(BT-HT),mod=modifie();
+ const jours=plage==='jour'?[jour]:JJ().map((_,j)=>j),n=jours.length,px=(j,h)=>X((jours.indexOf(j)+h/24)*24/n),tous_=jours.flatMap(j=>[...ES()[j].T,...AV()[j].T,...(ete?[ext(j,5),ext(j,16)]:[])]);
+ const bas=Math.min(15,Math.floor(Math.min(...tous_))),haut=Math.max(21.5,Math.ceil(Math.max(...tous_))+.5),y=t=>BT-(t-bas)/(haut-bas)*(BT-HT),mod=essayer(),vise=ete?M.ce:R.c;
  const ligne=S=>jours.map(j=>S[j].T.map((v,i)=>(i||j!==jours[0]?'L':'M')+px(j,i/4).toFixed(1)+' '+y(v).toFixed(1)).join('')).join('');
- const stops=jours.flatMap(j=>Array.from({length:n>1?7:25},(_,i)=>{const q=i/(n>1?6:24);return`<stop offset="${(jours.indexOf(j)+q)/n}" stop-color="${couleur(lire(ESSAI[j].T,q*24))}"/>`})).join('');
+ const stops=jours.flatMap(j=>Array.from({length:n>1?7:25},(_,i)=>{const q=i/(n>1?6:24);return`<stop offset="${(jours.indexOf(j)+q)/n}" stop-color="${teinte(lire(ES()[j].T,q*24))}"/>`})).join('');
  let s=`<defs><linearGradient id="chaud" gradientUnits="userSpaceOnUse" x1="${X(0)}" x2="${X(24)}" y1="0" y2="0">${stops}</linearGradient>${HACHURES.replace('ID','rien').replace('COUL','#1c2a31')}</defs>`;
  // 1. quand on veut avoir chaud
- for(const j of jours)for(const[q,a,b]of moments(JOURS[j].t)){const x=px(j,a),w=px(j,b)-x;
+ for(const j of jours)for(const[q,a,b]of moments(JJ()[j].t)){const x=px(j,a),w=px(j,b)-x;
   if(q==='la')s+=`<rect x="${x}" y="2" width="${w}" height="${BC-2}" fill="var(--la)"/>`;
-  if(n===1){const long=q==='la'?`${MOTS.la}, ${R.c}° voulus`:MOTS[q],mot=w>long.length*7.2?long:w>MOTS[q].length*7?MOTS[q]:q==='la'&&w>20?'Là':'';s+=`<text x="${x+w/2}" y="17" text-anchor="middle" class="${q==='la'?'la':''}">${mot}</text>`}}
+  if(n===1){const long=q==='la'?ete?`${MOTS.la}, ${vise}° au plus`:`${MOTS.la}, ${vise}° voulus`:MOTS[q],mot=w>long.length*7.2?long:w>MOTS[q].length*7?MOTS[q]:q==='la'&&w>20?'Là':'';s+=`<text x="${x+w/2}" y="17" text-anchor="middle" class="${q==='la'?'la':''}">${mot}</text>`}}
  // 2. la température
- s+=`<path d="${ligne(ESSAI)}L${X(24)} ${BT}L${X(0)} ${BT}Z" fill="url(#chaud)"/>`;
- for(const j of jours)for(const[a,b]of inutile(ESSAI,j,R))s+=`<path d="M${px(j,a)} ${BT}${ESSAI[j].T.slice(a*4,b*4+1).map((v,i)=>`L${px(j,a+i/4)} ${y(v)}`).join('')}L${px(j,b)} ${BT}Z" fill="url(#rien)"/>`;
- for(const t of[16,18,20])s+=`<line x1="${X(0)}" x2="${X(24)}" y1="${y(t)}" y2="${y(t)}" stroke="var(--encre)" opacity=".16"/><text x="${G-6}" y="${y(t)+4}" text-anchor="end">${t}°</text>`;
- for(const j of jours)for(const[q,a,b]of moments(JOURS[j].t))if(q==='la')s+=`<line x1="${px(j,a)}" x2="${px(j,b)}" y1="${y(R.c)}" y2="${y(R.c)}" stroke="var(--pre)" stroke-width="3"/>`;
- if(mod)s+=`<path d="${ligne(AVANT)}" fill="none" stroke="var(--encre)" stroke-width="2" stroke-dasharray="3 4"/>`;
+ const trop=j=>ete?plages(Array.from({length:96},(_,k)=>moment(JJ()[j].t,k/4)==='la'&&ES()[j].T[k]>vise+.1)):inutile(ES(),j,R);
+ s+=`<path d="${ligne(ES())}L${X(24)} ${BT}L${X(0)} ${BT}Z" fill="url(#chaud)"/>`;
+ for(const j of jours)for(const[a,b]of trop(j))s+=`<path d="M${px(j,a)} ${BT}${ES()[j].T.slice(a*4,b*4+1).map((v,i)=>`L${px(j,a+i/4)} ${y(v)}`).join('')}L${px(j,b)} ${BT}Z" fill="url(#rien)"/>`;
+ for(const t of ete?[20,25,30]:[16,18,20])s+=`<line x1="${X(0)}" x2="${X(24)}" y1="${y(t)}" y2="${y(t)}" stroke="var(--encre)" opacity=".16"/><text x="${G-6}" y="${y(t)+4}" text-anchor="end">${t}°</text>`;
+ for(const j of jours)for(const[q,a,b]of moments(JJ()[j].t))if(q==='la')s+=`<line x1="${px(j,a)}" x2="${px(j,b)}" y1="${y(vise)}" y2="${y(vise)}" stroke="var(--pre)" stroke-width="3"/>`;
+ if(ete)s+=`<path d="${jours.map(j=>Array.from({length:49},(_,i)=>(i||j!==jours[0]?'L':'M')+px(j,i/2).toFixed(1)+' '+y(ext(j,i/2)).toFixed(1)).join('')).join('')}" fill="none" stroke="var(--froid)" stroke-width="2"/>`;
+ if(mod)s+=`<path d="${ligne(AV())}" fill="none" stroke="var(--encre)" stroke-width="2" stroke-dasharray="3 4"/>`;
  // 3. la consommation
+ if(!ete){
  const barres=S=>n===1?Array.from({length:24},(_,h)=>[h,h+1,quantite(somme(S[jour].Q.slice(h*4,h*4+4)))]):jours.map(j=>[j*24/7+.35,(j+1)*24/7-.35,quantite(somme(S[j].Q))]);
- const B=barres(ESSAI),B0=barres(AVANT),max=Math.max(...B.map(b=>b[2]),...B0.map(b=>b[2]))*(n>1?1.5:1.1)||1,hb=v=>v/max*(BC-HC);
+ const B=barres(ES()),B0=barres(AV()),max=Math.max(...B.map(b=>b[2]),...B0.map(b=>b[2]))*(n>1?1.5:1.1)||1,hb=v=>v/max*(BC-HC);
  s+=`<line x1="${X(0)}" x2="${X(24)}" y1="${BC}" y2="${BC}" stroke="var(--doux)"/><text x="${G-6}" y="${(HC+BC)/2+4}" text-anchor="end">${energie().u}</text>`;
  B.forEach(([a,b,v],i)=>{if(v>.001)s+=`<rect x="${X(a)+1}" y="${BC-hb(v)}" width="${X(b)-X(a)-2}" height="${hb(v)}" rx="2" fill="var(--volet)"/>`;
   if(mod&&B0[i][2]>.001)s+=`<rect x="${X(a)+1}" y="${BC-hb(B0[i][2])}" width="${X(b)-X(a)-2}" height="${hb(B0[i][2])}" rx="2" fill="none" stroke="var(--encre)" stroke-dasharray="3 3"/>`;
-  if(n>1)s+=`<text x="${(X(a)+X(b))/2}" y="${BC-Math.max(hb(v),hb(B0[i][2]))-4}" text-anchor="middle" class="fort">${fr(v,energie().d??(v<10?1:0))}</text><text x="${(X(a)+X(b))/2}" y="166" text-anchor="middle">${W<500?JOURS[i].court.replace(/ .*/,''):JOURS[i].court}</text>`});
+  if(n>1)s+=`<text x="${(X(a)+X(b))/2}" y="${BC-Math.max(hb(v),hb(B0[i][2]))-4}" text-anchor="middle" class="fort">${fr(v,energie().d??(v<10?1:0))}</text><text x="${(X(a)+X(b))/2}" y="166" text-anchor="middle">${W<500?JJ()[i].court.replace(/ .*/,''):JJ()[i].court}</text>`});
+ }else{ // l'été : ce qu'on fait des volets et des fenêtres, et la climatisation s'il y en a une
+  const larg=(P,j,yy,coul,mot)=>{for(const[a,b]of P){const x=px(j,a),w=px(j,b)-x;s+=`<rect x="${x}" y="${yy}" width="${w}" height="14" rx="4" fill="${coul}"/>`;if(w>mot.length*7.5)s+=`<text x="${x+w/2}" y="${yy+11}" text-anchor="middle" class="sur">${mot}</text>`}};
+  for(const j of jours){larg(plages(ES()[j].F),j,HC,'var(--volet)','volets fermés');larg(plages(ES()[j].O),j,HC+17,'var(--froid)','fenêtres ouvertes');
+   if(n>1)s+=`<text x="${px(j,12)}" y="166" text-anchor="middle">${W<500?JJ()[j].court.replace(/ .*/,''):JJ()[j].court}</text>`}
+  s+=`<line x1="${X(0)}" x2="${X(24)}" y1="${BC}" y2="${BC}" stroke="var(--doux)"/>`}
  if(n===1)for(let t=0;t<=24;t+=W<500?6:3)s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${BC}" y2="${BC+4}" stroke="var(--doux)"/><text x="${X(t)}" y="166" text-anchor="${t===24?'end':'middle'}">${t} h</text>`;
  else for(let j=1;j<7;j++)s+=`<line x1="${X(j*24/7)}" x2="${X(j*24/7)}" y1="${HT}" y2="${BC}" stroke="var(--carte)" stroke-width="2"/>`;
  if(n===1)s+=`<line x1="${X(heure)}" x2="${X(heure)}" y1="${HT-4}" y2="${BC}" stroke="var(--encre)" stroke-width="2"/>`;
  $('graphe').innerHTML=s;
- for(const k in POIGNEES){const b=$('h-'+k);b.hidden=n>1||k!=='heure'&&!avance;if(b.hidden)continue;const v=val(k),[a,z]=bornes(k);b.style.left=X(v)+'px';b.style.top=(k==='heure'?y(lire(salon(),heure)):(HC+BC)/2)+'px';b.setAttribute('aria-valuemin',a);b.setAttribute('aria-valuemax',z);b.setAttribute('aria-valuenow',v);b.setAttribute('aria-valuetext',hm(v))}
+ for(const k in POIGNEES){const b=$('h-'+k);b.hidden=n>1||k!=='heure'&&(!avance||ete);if(b.hidden)continue;const v=val(k),[a,z]=bornes(k);b.style.left=X(v)+'px';b.style.top=(k==='heure'?y(lire(salon(),heure)):(HC+BC)/2)+'px';b.setAttribute('aria-valuemin',a);b.setAttribute('aria-valuemax',z);b.setAttribute('aria-valuenow',v);b.setAttribute('aria-valuetext',hm(v))}
  // ce qu'on regarde : du passé mesuré, ou une simulation
- const nom=jour===JOURS.length-1?`hier, ${JOURS[jour].nom} janvier`:`${JOURS[jour].nom} janvier`;
+ const nom=jour===JJ().length-1?`hier, ${JJ()[jour].nom} ${mois_()}`:`${JJ()[jour].nom} ${mois_()}`;
  $('j-genre').textContent=mod?'Simulation':'Historique';$('j-genre').classList.toggle('simu',mod);
- $('j-nom').textContent=n>1?'du 7 au 13 janvier':nom;$('j-prec').disabled=n>1||!jour;$('j-suiv').disabled=n>1||jour===JOURS.length-1;
- const q=somme(jours.map(j=>somme(ESSAI[j].Q)));$('j-total').textContent=`≈ ${qte(q)}, ${fr(q*kwhPrix(),q*kwhPrix()<20?1:0)} €`+(mod?` au lieu de ${qte(somme(jours.map(j=>somme(AVANT[j].Q))))}`:'');
+ $('j-nom').textContent=n>1?ete?'du 8 au 14 juillet':'du 7 au 13 janvier':nom;$('j-prec').disabled=n>1||!jour;$('j-suiv').disabled=n>1||jour===JJ().length-1;
+ const q=somme(jours.map(j=>somme(ES()[j].Q))),pic=S=>fr(Math.max(...jours.flatMap(j=>S[j].T)));$('j-total').textContent=ete?`jusqu’à ${pic(ES())} °C`+(mod?` au lieu de ${pic(AV())}`:'')+(M.clim?`, clim ≈ ${fr(q,1)} kWh, ${fr(q*.2,2)} €`:''):`≈ ${qte(q)}, ${fr(q*kwhPrix(),q*kwhPrix()<20?1:0)} €`+(mod?` au lieu de ${qte(somme(jours.map(j=>somme(AV()[j].Q))))}`:'');
  tous('#j-vue button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.plage===plage));
- $('cles').innerHTML=`<li><i style="background:linear-gradient(90deg,#f1cf7a,#df6b3a)"></i>${mod?'Température simulée':'Température mesurée'}</li><li><i style="background:var(--volet)"></i>${({granules:'Granulés brûlés',buches:'Bois brûlé'})[M.energie]||'Consommation'} (estimation)</li><li><i class="k-la"></i>Vous voulez avoir chaud</li>${jours.some(j=>inutile(ESSAI,j,R).length)?'<li><i class="k-rien"></i>Chauffé pour rien</li>':''}${mod?'<li><i class="k-avant"></i>Ce qui a été mesuré</li>':''}`;
+ if(ete)$('cles').innerHTML=`<li><i style="background:linear-gradient(90deg,#f1cf7a,#df6b3a)"></i>${mod?'Salon, simulé':'Salon, mesuré'}</li><li><i class="k-dehors"></i>Dehors, météo</li><li><i class="k-la"></i>Vous voulez ${vise}° au plus</li>${jours.some(j=>trop(j).length)?'<li><i class="k-rien"></i>Trop chaud</li>':''}${mod?'<li><i class="k-avant"></i>Ce qui a été mesuré</li>':''}`;
+ else $('cles').innerHTML=`<li><i style="background:linear-gradient(90deg,#f1cf7a,#df6b3a)"></i>${mod?'Température simulée':'Température mesurée'}</li><li><i style="background:var(--volet)"></i>${({granules:'Granulés brûlés',buches:'Bois brûlé'})[M.energie]||'Consommation'} (estimation)</li><li><i class="k-la"></i>Vous voulez avoir chaud</li>${jours.some(j=>inutile(ES(),j,R).length)?'<li><i class="k-rien"></i>Chauffé pour rien</li>':''}${mod?'<li><i class="k-avant"></i>Ce qui a été mesuré</li>':''}`;
 }
 $('j-prec').onclick=()=>{stop();jour--;maj()};$('j-suiv').onclick=()=>{stop();jour++;maj()};
 tous('#j-vue button').forEach(b=>b.onclick=()=>{stop();plage=b.dataset.plage;maj()});
@@ -150,6 +182,9 @@ const resume=(t=type())=>`${R.c} °C, de ${hm(R[t+'d1'])} à ${hm(R[t+'f1'])} et
 // une seule phrase à la fois : une idée, ou le résultat de ce qu'on vient de changer
 function conseiller(){
  const t=$('i-texte'),oui=$('i-oui'),non=$('i-non');$('o-c').textContent=R.c+'°';
+ if(ete){idee=null;const G=ETE_ES[jour],F=plages(G.F),gain_=maxi(ETE_AV)-maxi(ETE_ES),kw=climKwh(ETE_AV)-climKwh(ETE_ES),f=F[0]?.[0],o=plages(G.O).find(x=>x[0]>12)?.[0]??21.5;oui.hidden=essaiEte;non.hidden=!essaiEte;oui.textContent='Voir l’effet';
+  const clim=M.clim&&kw>.05?` Climatisation : ≈ ${fr(kw,1)} kWh de moins sur 7 jours.`:'';
+  t.innerHTML=essaiEte?`<b class="moins">${gain_>.2?`≈ ${fr(gain_)} °C de moins au plus chaud.`:'Moins de climatisation pour la même fraîcheur.'}</b>${clim} Un store ou un ventilateur aide encore.`:`Et si vous fermiez les volets à ${hm(f??9)} et ouvriez à ${hm(o)} ? <b class="moins">${gain_>.2?`≈ ${fr(gain_)} °C de moins`:'Moins de clim'}</b>`;return}
  const T=salon(),max=Math.max(...T),atteint=S=>Math.max(...S.flatMap(d=>d.T));
  if(!modifie()){idee=IDEES[0]||null;non.hidden=true;oui.hidden=!idee;
   if(atteint(AVANT)<ACTUEL.c-.3){idee=null;oui.hidden=true;t.innerHTML=`<b>Le salon ne dépasse pas ${fr(atteint(AVANT))} °C.</b> Vérifiez la puissance du chauffage dans le Menu, ou chauffez plus longtemps.`}
@@ -161,17 +196,17 @@ function conseiller(){
  let a=g>0?`<b class="moins">≈ ${g} € de moins par an.</b>`:g<0?`<b class="alerte">≈ ${-g} € de plus par an.</b>`:'<b>Aucune différence sur la facture.</b>';
  if(R.c<(M.fragile?19:18))a+=` ${R.c} °C, c’est trop peu pour une personne âgée, fragile ou un bébé.`;else if(max<R.c-.3)a+=` Mais votre chauffage ne dépasse pas ${fr(max)} °C ce jour-là.`;else if(TL<R.c-.6)a+=` Mais seulement ${fr(TL)} °C à votre lever, à ${hm(l)}.`;else a+=` Et il fait bon à votre lever, à ${hm(l)}.`;
  t.innerHTML=a;oui.hidden=false;oui.textContent='Essayer cette semaine'}
-$('i-oui').onclick=()=>{if(idee){appliquer(idee.r)}else{retenu=resume();$('essai-cours').textContent=retenu+'.';conseiller()}};
-$('i-non').onclick=()=>{Object.assign(R,ACTUEL);recalculer();maj()};
+$('i-oui').onclick=()=>{if(ete){stop();essaiEte=true;PIE=piecesEte();plage='jour';maj();return}if(idee){appliquer(idee.r)}else{retenu=resume();$('essai-cours').textContent=retenu+'.';conseiller()}};
+$('i-non').onclick=()=>{if(ete){essaiEte=false;PIE=piecesEte();maj();return}Object.assign(R,ACTUEL);recalculer();maj()};
 function appliquer(r){stop();Object.assign(R,r);recalculer();plage='jour';jour=JOURS.length-1;heure=lever();maj()}
 tous('#consigne button').forEach(b=>b.onclick=()=>{R.c=Math.max(16,Math.min(23,R.c+ +b.dataset.pas));recalculer();maj()});
 
 // ---- Ma maison et mon chauffage : chaque réponse refait le calcul
 $('m-energie').innerHTML=Object.entries(ENERGIES).map(([k,e])=>`<option value="${k}">${e.nom}</option>`).join('');
-const CHAMPS=['surface','toit','murs','vitres','energie','kw','prix','fragile'];
+const CHAMPS=['surface','toit','murs','vitres','energie','kw','prix','fragile','clim'];
 function remplir(){for(const k of CHAMPS){const e=$('m-'+k);if(e.type==='checkbox')e.checked=M[k];else if(document.activeElement!==e||e.tagName==='SELECT')e.value=M[k]}habitudes()}
 function refaire(){
- AVANT=simuler(ACTUEL);recalculer();chercher();
+ AVANT=simuler(ACTUEL);recalculer();chercher();ETE_AV=simulerEte(false);ETE_ES=simulerEte(true);PIE=piecesEte();
  const e=energie(),q=qte(semaine()),cout=semaine()*kwhPrix(),rien=heuresInutiles();
  $('l-prix').textContent=e.l;$('n-h').textContent=Math.round(pertes())+' W/°C';$('n-tau').textContent=Math.round(reserve()/pertes())+' h';
  $('n-nom').textContent='7 derniers jours';$('n-sem').textContent=q;$('n-s').textContent=`≈ ${M.surface} m²`;$('n-app').textContent=e.nom;$('n-kw').textContent=fr(M.kw,M.kw%1?1:0)+' kW';
@@ -183,7 +218,7 @@ function refaire(){
  $('h-bilan').innerHTML=rien?`<b>${hm(rien)} par semaine chauffées pour rien</b><span>Il fait déjà chaud et vous dormez, ou la maison est vide.</span>`:'<b>Le chauffage suit bien votre présence</b><span>Il ne chauffe pas pour rien.</span>';
  $('calcul').textContent=`Votre maison perd ${Math.round(pertes())} W par degré d’écart avec dehors. On simule la semaine avec vos horaires, vos présences et vos températures, puis on compare la chaleur fournie, ramenée à 220 jours de chauffe, à ${fr(kwhPrix()*100)} centimes le kWh de chaleur. Calcul simplifié, à ±20 % sur la maison d’exemple. Il est plus incertain sur une maison décrite sans mesure.`;
  if(!saisie)$('s-conso').value=fr(quantite(semaine()),e.d??0).replace(/\s/g,'').replace(',','.');$('l-conso').textContent=`Consommation relevée sur 7 jours, en ${e.u}`;
- detailler();
+ detailler();fidele();
  $q('[data-f=poele] b').textContent=e.court==='poêle'?'Poêle':'Chauffage';
  $q('[data-f=toit] small').textContent={inconnu:'isolation à vérifier',isole:'isolé',non:'pas isolé'}[M.toit];
  try{localStorage.setItem('ma-maison',JSON.stringify(M))}catch{}
@@ -204,10 +239,10 @@ for(const k in PLAGES){const[a,b]=PLAGES[k],e=$('b-'+k);for(let h=a;h<=b;h+=.5)e
 $('b-vide').onchange=e=>{M[quand+'vide']=e.target.checked;ranger();suivre()};
 // les heures restent dans l'ordre
 function ranger(){const t=quand,min=(k,v)=>M[t+k]=Math.max(M[t+k],v);min('dep',M[t+'lever']+.5);min('ret',M[t+'dep']+1);min('cou',M[t+'ret']+.5);min('f1',M[t+'d1']+1);min('d2',M[t+'f1']+1);min('f2',M[t+'d2']+1)}
-function suivre(){Object.assign(ACTUEL,prog());Object.assign(R,ACTUEL);remplir();refaire();heure=lever();maj()}
+function suivre(){Object.assign(ACTUEL,prog());Object.assign(R,ACTUEL);remplir();refaire();heure=ete?17:lever();maj()}
 tous('[data-quand]').forEach(b=>b.onclick=()=>{quand=b.dataset.quand;habitudes()});
-const DEGRES={c:[16,23],ta:[12,21],tn:[12,21]};
-tous('[data-degre]').forEach(b=>b.onclick=()=>{const k=b.dataset.degre,[a,z]=DEGRES[k];M[k]=Math.max(a,Math.min(z,M[k]+ +b.dataset.pas));if(k==='c'){M.ta=Math.min(M.ta,M.c);M.tn=Math.min(M.tn,M.c)}else M[k]=Math.min(M[k],M.c);suivre()});
+const DEGRES={c:[16,23],ta:[12,21],tn:[12,21],ce:[23,30]};
+tous('[data-degre]').forEach(b=>b.onclick=()=>{const k=b.dataset.degre,[a,z]=DEGRES[k];M[k]=Math.max(a,Math.min(z,M[k]+ +b.dataset.pas));if(k==='c'){M.ta=Math.min(M.ta,M.c);M.tn=Math.min(M.tn,M.c)}else if(k!=='ce')M[k]=Math.min(M[k],M.c);suivre()});
 function habitudes(){
  tous('[data-quand]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.quand===quand));
  for(const k in PLAGES)$('b-'+k).value=M[quand+k];$('b-vide').checked=M[quand+'vide'];$('b-sorties').hidden=!M[quand+'vide'];
@@ -229,27 +264,78 @@ function detailler(){
  $('d-conso').innerHTML=v>0?`Avec ce relevé, la maison perd environ <b>${Math.round(pertes()*v/est)} W par degré</b>. Notre estimation : ${Math.round(pertes())}.`:'Notez ce que vous avez vraiment consommé : sacs versés, ou compteur.';
 }
 function comparer(){
- const W=352,H=170,x=h=>30+h/24*(W-100),y=t=>12+(21-t)/7*(H-40),j=jour,L=PI.map(p=>p[j]);let s='';
+ const W=352,H=170,x=h=>30+h/24*(W-100),y=t=>12+((ete?32:21)-t)/(ete?12:7)*(H-40),j=jour,L=PP().map(p=>p[j]);let s='';
  for(const[a,b]of presence(type()))s+=`<rect x="${x(a)}" y="0" width="${x(b)-x(a)}" height="${H-22}" fill="var(--la)"/>`;
- for(const t of[15,17,19,21])s+=`<line x1="30" x2="${W-70}" y1="${y(t)}" y2="${y(t)}" stroke="var(--trait)"/><text x="24" y="${y(t)+4}" text-anchor="end">${t}°</text>`;
+ for(const t of ete?[21,24,27,30]:[15,17,19,21])s+=`<line x1="30" x2="${W-70}" y1="${y(t)}" y2="${y(t)}" stroke="var(--trait)"/><text x="24" y="${y(t)+4}" text-anchor="end">${t}°</text>`;
  for(const h of[0,6,12,18,24])s+=`<text x="${x(h)}" y="${H-4}" text-anchor="middle">${h} h</text>`;
  let pris=-99;PIECES.map((P,i)=>[P,L[i]]).sort((p,q)=>q[1].at(-1)-p[1].at(-1)).forEach(([P,t])=>{s+=`<path d="${t.map((v,i)=>(i?'L':'M')+x(i/4).toFixed(1)+' '+y(v).toFixed(1)).join('')}" fill="none" stroke="${P.c}" stroke-width="2.500" stroke-dasharray="${P.dash}"/>`;pris=Math.max(pris+15,y(t.at(-1))+4);s+=`<text x="${W-64}" y="${pris}" class="fort">${P.nom}</text>`});
- $('d-pieces').innerHTML=s;$('d-pjour').textContent=JOURS[j].nom+' janvier';
- $('d-ptable').innerHTML='<tr><th>Pièce</th><th>Moyenne</th><th>Au plus bas</th><th>Humidité</th></tr>'+PIECES.map((P,i)=>`<tr><td>${P.nom}</td><td>${fr(moy(L[i]))}°</td><td>${fr(Math.min(...L[i]))}°</td><td>${humide(moy(L[i]))} %</td></tr>`).join('');
+ $('d-pieces').innerHTML=s;$('d-pjour').textContent=JJ()[j].nom+' '+mois_();
+ $('d-ptable').innerHTML=`<tr><th>Pièce</th><th>Moyenne</th><th>${ete?'Au plus haut':'Au plus bas'}</th><th>Humidité</th></tr>`+PIECES.map((P,i)=>`<tr><td>${P.nom}</td><td>${fr(moy(L[i]))}°</td><td>${fr(ete?Math.max(...L[i]):Math.min(...L[i]))}°</td><td>${humide(moy(L[i]))} %</td></tr>`).join('');
  const e=moy(L[0])-moy(L[1]),h=humide(moy(L[1]));
- $('d-pdit').innerHTML=[`La chambre est ${fr(e)} °C plus froide que le salon. Porte ouverte le soir, elle profiterait mieux du chauffage.`,`Des trois pièces mesurées, c’est elle qui garde le moins la chaleur : la première à montrer à un conseiller.`,h>=70?`${h} % d’humidité dans la chambre : aérez, la moisissure s’installe au-dessus de 70 %.`:`${h} % d’humidité dans la chambre : c’est correct, à surveiller au-dessus de 70 %.`].map(x=>`<li>${x}</li>`).join('');
+ $('d-pdit').innerHTML=ete?`<li>La chambre reste ${fr(e)} °C plus fraîche que le salon : c’est la pièce où se reposer par forte chaleur.</li><li>Ouvrez les pièces en face l’une de l’autre la nuit : l’air traverse et rafraîchit les murs.</li>`:[`La chambre est ${fr(e)} °C plus froide que le salon. Porte ouverte le soir, elle profiterait mieux du chauffage.`,`Des trois pièces mesurées, c’est elle qui garde le moins la chaleur : la première à montrer à un conseiller.`,h>=70?`${h} % d’humidité dans la chambre : aérez, la moisissure s’installe au-dessus de 70 %.`:`${h} % d’humidité dans la chambre : c’est correct, à surveiller au-dessus de 70 %.`].map(x=>`<li>${x}</li>`).join('');
 }
+// ---- Ce qui sert toute l'année : la consigne météo, les alertes, le bilan, et en Avancé les réserves, les vacances, l'entretien, un proche
+// prévisions inventées pour la démonstration : [jour, minimum, maximum, ciel, type de jour]
+const PREVU={hiver:[['jeudi 14',-1,6,'nuage','s_'],['vendredi 15',-9,-2,'froid','s_'],['samedi 16',-7,0,'froid','w_'],['dimanche 17',-3,5,'soleil','w_'],['lundi 18',0,8,'soleil','s_']],
+ ete:[['jeudi 15',19,33,'soleil','s_'],['vendredi 16',21,36,'soleil','s_'],['samedi 17',20,34,'soleil','w_'],['dimanche 18',17,28,'nuage','w_'],['lundi 19',15,26,'pluie','s_']]};
+const CIEL={soleil:'<circle cx="12" cy="12" r="5"/><path d="M12 1v3M12 20v3M1 12h3M20 12h3M4 4l2 2M18 18l2 2M20 4l-2 2M6 18l-2 2"/>',nuage:'<path d="M7 18h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 9.500 4.300 4.300 0 0 0 7 18z"/>',pluie:'<path d="M7 14h10a4 4 0 0 0 .5-8A6 6 0 0 0 6 5.500 4.300 4.300 0 0 0 7 14zM8 17l-1 4M13 17l-1 4M18 17l-1 4"/>',froid:'<path d="M12 2v20M3.300 7l17.400 10M20.700 7 3.300 17M9 3l3 3 3-3M9 21l3-3 3 3"/>'};
+const majus=t=>t[0].toUpperCase()+t.slice(1),jourSeul=n=>n.split(' ')[0];
+// l'allumage le plus tardif qui donne la température voulue au lever, si la maison est à T0 à l'arrêt du soir
+function allumage([, min,max,,t]){const H=pertes(),C=reserve(),dt=.25,e=(min+max)/2-moy(DEHORS),l=M[t+'lever'];
+ for(let d=l-.5;d>=2;d-=.5){let T=M.c;for(let h=M.s_f2-24;h<l;h+=dt){T+=-H*(T-lire(DEHORS,(h+24)%24)-e)*dt/C;T=h>=d?Math.min(M.c,T+M.kw*1000*dt/C):Math.max(T,M.tn)}if(T>=M.c-.3)return d}return null}
+function fraicheur([,min,max]){const ci=25,L=Array.from({length:48},(_,k)=>courbeEte(min,max,k/2)),f=L.findIndex((t,k)=>k>=13&&t>ci-1),o=L.findIndex((t,k)=>k>32&&t<ci-1);return max<=ci+1?null:[f<0?null:f/2,o<0?22:o/2]}
+let absent=7;
+function fidele(){
+ // la consigne de la semaine
+ const P=PREVU[ete?'ete':'hiver'],A=P.map(p=>ete?fraicheur(p):allumage(p)),pire=P.reduce((x,p,i)=>(ete?p[2]>P[x][2]:p[1]<P[x][1])?i:x,0);
+ const phrase=ete?`${majus(jourSeul(P[pire][0]))}, ${P[pire][2]} °C : fermez tout à ${hm(A[pire][0]??9)}, ouvrez à ${hm(A[pire][1])}`:A[pire]===null?`${majus(jourSeul(P[pire][0]))}, grand froid : laissez chauffer la nuit`:`${majus(jourSeul(P[pire][0]))}, grand froid : allumez à ${hm(A[pire])}`;
+ $('p-consigne').textContent=ete?`${majus(jourSeul(P[pire][0]))}, ${P[pire][2]} °C : fermez dès ${hm(A[pire][0]??9)}`:phrase;$('w-titre').textContent=phrase+'.';
+ $('w-jours').innerHTML=P.map((p,i)=>`<tr class="${i===pire?'fort':''}"><td><svg viewBox="0 0 24 24" aria-hidden="true">${CIEL[p[3]]}</svg></td><td>${majus(p[0])}<small>${p[1]}° à ${p[2]}°</small></td><td>${ete?(A[i]?`fermer à ${hm(A[i][0]??9)}<small>ouvrir à ${hm(A[i][1])}</small>`:'rien à faire<small>il fait bon</small>'):A[i]===null?'toute la nuit':`allumer à ${hm(A[i])}<small>pour ${M.c}° à ${hm(M[p[4]+'lever'])}</small>`}</td></tr>`).join('');
+ $('w-note').textContent=ete?'Fermer : volets et fenêtres, côté soleil d’abord. Ouvrir : dès qu’il fait plus frais dehors. Prévisions inventées pour la démonstration.':'L’heure la plus tardive qui suffit, d’après l’inertie de votre maison. Prévisions inventées pour la démonstration.';
+ // les alertes : tout va bien, et ce qu'on surveille
+ $('w-veille').innerHTML=(ete?[['Salon au-dessus de 30 °C',maxi(ETE_AV)>30],['Air trop humide',false],['Boîtier sans nouvelles',false]]:[['Maison qui refroidit trop vite',false],['Chauffage qui ne s’allume pas',false],['Risque de gel en votre absence',false],['Air trop humide',false]]).map(([n,v])=>`<li class="${v?'alerte':''}"><b>${v?'!':'✓'}</b>${n}<small>${v?'message envoyé':'rien à signaler'}</small></li>`).join('');
+ // le bilan du mois
+ if(ete){const S=ETE_AV,B=ETE_ES,ch=X=>somme(X.flatMap((d,j)=>d.T.slice(0,96).map((t,k)=>moment(JETE[j].t,k/4)==='la'&&t>M.ce+.1?.25:0)));
+  $('n-mois').textContent='Bilan de juillet';$('n-gros').textContent=`${fr(maxi(B))} °C au plus chaud`;$('n-sous').textContent=`au lieu de ${fr(maxi(S))} °C, si vous suivez les consignes`;
+  $('n-lignes').innerHTML=[['Heures trop chaudes, par semaine',`${Math.round(ch(B))} h au lieu de ${Math.round(ch(S))}`],...(M.clim?[['Climatisation, par mois',`≈ ${fr(climKwh(B)/7*31*.2,0)} € au lieu de ${fr(climKwh(S)/7*31*.2,0)}`]]:[])].map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td></tr>`).join('');$('n-prix').textContent='L’été, on compte en degrés. On ne promet pas d’euros sans climatisation.'}
+ else{const g=IDEES[0],parMois=g?g.g/220*31:0,eu=semaine()/7*31*kwhPrix(),abo=OFFRES[avance?'avance':'essentiel'].prix*2;
+  $('n-mois').textContent='Bilan de décembre';$('n-gros').textContent=g?`≈ ${fr(parMois,0)} € économisés`:'Rien à gagner ce mois-ci';$('n-sous').textContent=g?`en suivant le conseil : ${g.n[0].toLowerCase()+g.n.slice(1)}`:'vos réglages sont déjà bons';
+  $('n-lignes').innerHTML=[['Chauffage du mois',`≈ ${qte(semaine()/7*31)}, ${fr(eu-parMois,0)} €`],['Depuis novembre',`≈ ${fr(parMois*2,0)} € économisés`],['Abonnement, même période',`${abo} €`]].map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td></tr>`).join('');
+  $('n-prix').textContent=parMois*2>=abo?'L’abonnement est remboursé.':'Les économies ne couvrent pas encore l’abonnement : on vous le dit aussi.'}
+ // les réserves
+ const E=energie(),stock=!['gaz','elec','pac'].includes(M.energie);$('r-bloc').hidden=!stock;
+ if(stock){const parJour=quantite(semaine())/7;if(!$('r-stock').value)$('r-stock').value=E.d?1:M.energie==='fioul'?600:180;$('l-stock').textContent=`Il me reste, en ${E.u}`;const s=parseFloat($('r-stock').value),j=Math.floor(s/parJour),d=n=>new Date(2027,0,14+n).toLocaleDateString('fr-FR',{day:'numeric',month:'long'});
+  $('r-dit').innerHTML=s>=0?(j>250?'<b>De quoi finir l’hiver.</b>':`<b>Environ ${j} jours</b>, jusqu’au ${d(j)}, au rythme de janvier. ${j>10?`Commandez avant le ${d(j-10)}.`:'Commandez maintenant.'}`):'Notez ce qu’il vous reste.'}
+ tous('[data-ramonage]').forEach(e=>e.hidden=['elec','pac'].includes(M.energie));
+ $('r-monte').textContent=$('n-monte').textContent;
+ // les vacances : on laisse descendre, on tient un minimum hors gel, on réchauffe avant le retour
+ const H=pertes(),C=reserve(),mini=12,text=moy(DEHORS);let T=M.c,Q=0;for(let k=0;k<absent*96;k++){T-=H*(T-text)*.25/C;if(T<mini){Q+=(mini-T)*C/1000;T=mini}}
+ const net=M.kw*1000-H*(M.c-text),duree=net>0?(M.c-T)*C/net:99;Q=(Q+(M.c-T)*C/1000)*APPORTS;const g=Math.max(0,(semaine()/7*absent-Q)*kwhPrix());
+ $('a-jours').textContent=absent+(absent>1?' jours':' jour');$('a-dit').innerHTML=[`Au départ, réglez sur <b>${mini} °C</b> : les tuyaux ne gèlent pas.`,`La maison descendra à ${fr(T,0)} °C environ.`,duree<48?`Rallumez <b>${hm(Math.ceil(duree*2)/2)} avant votre retour</b> pour retrouver ${M.c} °C.`:'Votre chauffage est trop juste pour réchauffer vite : gardez 16 °C.',`Vous économisez environ <b>${fr(g,0)} €</b> par rapport à une absence sans rien changer.`].map(x=>`<li>${x}</li>`).join('');
+ for(const k in FIDELITE)if(!FIDELITE[k])tous(`[data-idee-${k}]`).forEach(e=>e.style.display='none');
+}
+$('r-stock').oninput=()=>fidele();
+tous('[data-absent]').forEach(b=>b.onclick=()=>{absent=Math.max(1,Math.min(60,absent+ +b.dataset.absent));fidele()});
+let seuil=17;tous('[data-seuil]').forEach(b=>b.onclick=()=>{seuil=Math.max(14,Math.min(20,seuil+ +b.dataset.seuil));proche()});
+function proche(){$('x-seuil').textContent=seuil+' °C';$('x-etat').innerHTML=18.6<seuil?`<b class="alerte">Il fait trop froid chez vos parents.</b> 18,6 °C au salon, sous les ${seuil} °C choisis. Appelez-les.`:`<b>Tout va bien.</b> 18,6 °C au salon, dernier envoi à 7 h 40.`}
+proche();
+$('w-exemple').onclick=()=>{$('alerte').hidden=false;$('alerte-t').innerHTML=ete?'<b>Il fait 30 °C au salon.</b> Fermez les volets, buvez de l’eau et reposez-vous dans la pièce la plus fraîche.':'<b>Le chauffage ne s’est pas allumé ce matin.</b> 16,2 °C au salon à 8 h. Vérifiez le réservoir de granulés.';location.hash='maison'};
+$('alerte-x').onclick=()=>{$('alerte').hidden=true};
+// passer de l'hiver à l'été dans la démonstration
+function saison(v){stop();ete=v;essaiEte=false;$('alerte').hidden=true;if(modifie()){Object.assign(R,ACTUEL);recalculer()}PIE=piecesEte();document.body.classList.toggle('ete',ete);tous('[data-saison]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.saison==='ete')===ete));jour=JOURS.length-1;plage='jour';heure=ete?17:lever();$('k-saison').innerHTML=conseilsEte();fidele()}
+const conseilsEte=()=>[['Fermer avant la chaleur','Volets et fenêtres côté soleil, dès qu’il fait plus chaud dehors que dedans.'],['Ouvrir en grand la nuit','Deux fenêtres en face l’une de l’autre : l’air refroidit les murs.'],['Climatiser moins','Si vous en avez une : 26 °C, portes fermées, après avoir fermé les volets.']].slice(0,avance?3:1).map(([n,x])=>`<div class="conseil"><h3>${n}</h3><p>${x}</p></div>`).join('')+'<div class="boutons" style="margin-top:14px"><a class="bt" href="#maison">Voir l’effet sur la maison</a></div>';
+tous('[data-saison]').forEach(b=>b.onclick=()=>{saison(b.dataset.saison==='ete');if(ete&&HIVERNALES.includes(page))location.hash='menu';fiche(null);maj()});
 // passer d'un abonnement à l'autre dans la démonstration
-function changer(v){avance=v;document.body.classList.toggle('plus',avance);tous('[data-formule]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.formule==='avance')===avance));if(!avance&&modifie()){Object.assign(R,ACTUEL);recalculer()}chercher()}
+function changer(v){avance=v;document.body.classList.toggle('plus',avance);tous('[data-formule]').forEach(b=>b.setAttribute('aria-pressed',(b.dataset.formule==='avance')===avance));if(!avance&&modifie()){Object.assign(R,ACTUEL);recalculer()}chercher();if($('k-saison')){$('k-saison').innerHTML=conseilsEte();fidele()}}
 tous('[data-formule]').forEach(b=>b.onclick=()=>{changer(b.dataset.formule==='avance');if(!avance&&AVANCEES.includes(page))location.hash='menu';fiche(null);maj()});
 tous('[data-prix]').forEach(e=>e.textContent=OFFRES[e.dataset.prix].prix+' €');tous('[data-capteurs]').forEach(e=>e.textContent=OFFRES[e.dataset.capteurs].capteurs);tous('[data-caution]').forEach(e=>e.textContent=OFFRES[e.dataset.caution].capteurs*CAUTION+' €');
 for(const k in OFFRES)$('o-'+k).value=`${OFFRES[k].nom}, ${OFFRES[k].prix} € par mois`;
 remplir();refaire();
 
 function maj(){
- const T=lire(salon(),heure);$('p-salon').textContent=fr(T)+' °C au salon';$('p-reste').textContent=`${JOURS[jour].nom} à ${hm(heure)}, ${fr(Math.round(dehors(jour,heure)),0).replace('-0','0')} °C dehors`;
+ const T=lire(salon(),heure);$('p-salon').textContent=fr(T)+' °C au salon';$('p-reste').textContent=`${JJ()[jour].nom} à ${hm(heure)}, ${fr(Math.round(ext(jour,heure)),0).replace('-0','0')} °C dehors`;
  $q('[data-f=salon] small').textContent=fr(T)+' °C';const app=APP.includes(page);
- $q('[data-f=poele] small').textContent=app?(allume(R,heure,type())?'allumé':'éteint'):`≈ ${$('n-sem').textContent} par semaine`;const deg=i=>fr(lire(PI[i][jour],heure))+' °C';$q('[data-f=chambre] small').textContent=app?(avance?deg(1):'pas mesurée'):'sans soleil l’hiver';$q('[data-f=bureau] small').textContent=deg(2);
+ $q('[data-f=poele] small').textContent=app?(!ete&&allume(R,heure,type())?'allumé':ete?'à l’arrêt':'éteint'):`≈ ${$('n-sem').textContent} par semaine`;const deg=i=>fr(lire(PP()[i][jour],heure))+' °C';$q('[data-f=fenetres] small').textContent=app&&ete?'à fermer le jour':'6 h de soleil en hiver';$q('[data-f=chambre] small').textContent=app?(avance?deg(1):'pas mesurée'):'sans soleil l’hiver';$q('[data-f=bureau] small').textContent=deg(2);
  graphe();comparer();conseiller();signal();
 }
 const LIRE='<path d="M6 3.500 16 10 6 16.500Z"/>';
@@ -263,15 +349,15 @@ const mois=(titre,v,u,c)=>{const max=Math.max(...v),dit=[v.indexOf(max),v.indexO
  return`<h4>${titre} (${u})</h4><div class="mois" role="img" aria-label="${titre}, de janvier à décembre : ${v.map(x=>fr(x,x%1?1:0)).join(', ')} ${u}">${v.map((x,i)=>`<span title="${fr(x,x%1?1:0)} ${u}"><i style="height:${x/max*62}px;background:${c}">${dit.includes(i)?`<b>${fr(x,x%1?1:0)}</b>`:''}</i>${'JFMAMJJASOND'[i]}</span>`).join('')}</div>`};
 const FICHES={
  salon:()=>['Séjour et cuisine',`<p>Le boîtier est ici. Humidité 52 %, tout va bien.</p><p class="n">Entre ${fr(Math.min(...salon()))} et ${fr(Math.max(...salon()))} °C sur la journée.</p>`],
- poele:()=>[energie().nom,enApp()?`<p>${resume()}.</p>${avance?'<p class="n">Déplacez les poignées rouges du graphique pour essayer d’autres horaires.</p>':''}${modifier('habitudes')}`:`<table><tr><td>Semaine de janvier</td><td>≈ ${$('n-sem').textContent}</td></tr><tr><td>Soit</td><td>≈ ${fr(semaine()*kwhPrix(),0)} €</td></tr></table><p class="n">Estimation. Le boîtier dit ensuite quels horaires et quelle température suffisent.</p>`],
- bureau:()=>['Bureau',`<p>${fr(lire(PI[2][jour],heure))} °C, humidité ${humide(moy(PI[2][jour]))} %.</p><div class="boutons"><a class="bt" href="#pieces">Comparer les pièces</a></div>`],
- chambre:()=>enApp()&&avance?['Chambre',`<p>${fr(lire(PI[1][jour],heure))} °C, humidité ${humide(moy(PI[1][jour]))} %.</p><p class="n">Aucun soleil direct de novembre à janvier.</p><div class="boutons"><a class="bt" href="#pieces">Comparer les pièces</a></div>`]:['Chambre',`<p>Aucun soleil direct de novembre à janvier : c’est sans doute la pièce la plus froide.</p>${mois('Soleil direct par jour',[0,1.3,2.2,1.2,1.1,.8,1.3,1.3,.9,1.1,0,0],'h','#c0700c')}<p class="n">Seule une mesure dirait sa vraie température.</p>${enApp()?'<div class="boutons"><a class="bt" href="#tarifs">Mesurer aussi la chambre</a></div>':''}`],
+ poele:()=>[energie().nom,enApp()?`<p>${ete?'À l’arrêt pour l’été. C’est le bon moment pour le ramonage.':resume()+'.'}</p>${avance&&!ete?'<p class="n">Déplacez les poignées rouges du graphique pour essayer d’autres horaires.</p>':''}${modifier('habitudes')}`:`<table><tr><td>Semaine de janvier</td><td>≈ ${$('n-sem').textContent}</td></tr><tr><td>Soit</td><td>≈ ${fr(semaine()*kwhPrix(),0)} €</td></tr></table><p class="n">Estimation. Le boîtier dit ensuite quels horaires et quelle température suffisent.</p>`],
+ bureau:()=>['Bureau',`<p>${fr(lire(PP()[2][jour],heure))} °C, humidité ${humide(moy(PP()[2][jour]))} %.</p><div class="boutons"><a class="bt" href="#pieces">Comparer les pièces</a></div>`],
+ chambre:()=>enApp()&&avance?['Chambre',`<p>${fr(lire(PP()[1][jour],heure))} °C, humidité ${humide(moy(PP()[1][jour]))} %.</p><p class="n">Aucun soleil direct de novembre à janvier.</p><div class="boutons"><a class="bt" href="#pieces">Comparer les pièces</a></div>`]:['Chambre',`<p>Aucun soleil direct de novembre à janvier : c’est sans doute la pièce la plus froide.</p>${mois('Soleil direct par jour',[0,1.3,2.2,1.2,1.1,.8,1.3,1.3,.9,1.1,0,0],'h','#c0700c')}<p class="n">Seule une mesure dirait sa vraie température.</p>${enApp()?'<div class="boutons"><a class="bt" href="#tarifs">Mesurer aussi la chambre</a></div>':''}`],
  autre:()=>['Pièce non mesurée','<p>Aucun boîtier ici. Avec l’abonnement Avancé, vous choisissez les pièces à mesurer.</p>'],
  soleil:()=>['Soleil et climat',`<table><tr><td>Soleil, montagnes déduites</td><td>≈ 1 600 h par an</td></tr><tr><td>Température moyenne</td><td>≈ 10 °C</td></tr><tr><td>Pluie</td><td>≈ 1 000 mm par an</td></tr></table>${mois('Heures de soleil par mois',[70,85,135,150,175,205,230,205,155,105,65,55],'h','#c0700c')}`],
  solaire:()=>['Panneaux solaires',`<p>Ce pan du toit, à l’ouest, est le meilleur.</p><table><tr><td>3 kWc, environ 14 m²</td><td>≈ 2 900 kWh/an</td></tr><tr><td>6 kWc, environ 28 m²</td><td>≈ 5 900 kWh/an</td></tr></table>${mois('Soleil direct sur ce pan, par jour',[6.4,7.2,8.1,8.9,9.6,9.7,9.6,9,8.3,7.2,6.4,5.5],'h','#c0700c')}`],
  toit:()=>['Toit',`<p>${{inconnu:'Son isolation est inconnue. Sans isolation, il laisserait partir plus du tiers de la chaleur : c’est le premier poste à regarder, avec un conseiller France Rénov’.',isole:'Vous l’avez noté isolé.',non:'Vous l’avez noté pas isolé. Il laisse sans doute partir plus du tiers de la chaleur : c’est le premier poste à regarder, avec un conseiller France Rénov’.'}[M.toit]}</p><p class="n">Toit d’avant 1997 : faire chercher l’amiante avant d’y toucher.</p>${modifier()}`],
  eau:()=>['Eau de pluie',`<table><tr><td>Eau récupérable</td><td>≈ 50 m³ par an</td></tr><tr><td>En moyenne</td><td>≈ 130 L par jour</td></tr><tr><td>Cuve de 1 000 L pleine en</td><td>≈ 7 jours</td></tr></table>${mois('Eau récupérable par mois',[4,3,4,3.5,5,4,4,4.5,4,4.5,5,4],'m³','#2a6f97')}<p class="n">Avec un seul pan du toit relié. Si le toit contient de l’amiante, cette eau ne doit pas servir dans la maison.</p>`],
- fenetres:()=>['Fenêtres au soleil',`<p>Volets ouverts le jour, fermés la nuit : d’octobre à avril, ces fenêtres apportent environ 900 kWh de chaleur gratuite.</p>${mois('Soleil direct par jour',[6.7,7.8,7.8,7.8,6.8,5.5,6.6,7.8,7.8,7.3,6.7,5.8],'h','#c0700c')}`]};
+ fenetres:()=>['Fenêtres au soleil',`<p>${enApp()&&ete?'L’été, volets fermés dès le matin de ce côté, ouverts la nuit. ':''}Volets ouverts le jour, fermés la nuit : d’octobre à avril, ces fenêtres apportent environ 900 kWh de chaleur gratuite.</p>${mois('Soleil direct par jour',[6.7,7.8,7.8,7.8,6.8,5.5,6.6,7.8,7.8,7.3,6.7,5.8],'h','#c0700c')}`]};
 window.ouvrirFiche=fiche;
 function fiche(id){const f=FICHES[id]?.();scene.classList.toggle('ouverte',!!f);$q('#fiche').hidden=!f;if(f)$q('#corps').innerHTML=`<h3>${f[0]}</h3>${f[1]}`;scene.querySelectorAll('.bulle').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===id))}
 scene.querySelectorAll('.bulle').forEach(b=>b.onclick=()=>fiche(b.getAttribute('aria-pressed')==='true'?null:b.dataset.f));
@@ -343,8 +429,8 @@ function aller(){
  tous('header nav a').forEach(a=>a.getAttribute('href')==='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  $('panneau').hidden=page==='maison';$('panneau').scrollTop=0;
  if(app)$('slot-app').append(scene);else if(page==='accueil')$('slot-accueil').append(scene);
- if(AVANCEES.includes(page)&&!avance)changer(true);
- if(!app){stop();plage='jour';jour=JOURS.length-1;heure=14;vue='ext'}else if(!avant){heure=lever();vue='etage'}
+ if(AVANCEES.includes(page)&&!avance)changer(true);if(HIVERNALES.includes(page)&&ete)saison(false);
+ if(!app){stop();plage='jour';jour=JOURS.length-1;heure=14;vue='ext'}else if(!avant){heure=ete?17:lever();vue='etage'}
  voir(vue);maj();if(!app)scrollTo(0,0);if(page==='accueil')courbe();
 }
-changer(false);addEventListener('hashchange',aller);addEventListener('resize',()=>{maj();if(page==='accueil')courbe()});aller();
+changer(false);saison(false);addEventListener('hashchange',aller);addEventListener('resize',()=>{maj();if(page==='accueil')courbe()});aller();
