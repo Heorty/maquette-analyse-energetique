@@ -49,9 +49,9 @@ async function go(){
  const NS='http://www.w3.org/2000/svg',traits=boite.querySelector('#traits');
  for(const t of bulles){t.trait=document.createElementNS(NS,'g');t.trait.innerHTML='<line/><circle r="4.5"/>';t.trait.style.setProperty('--c',t.style.getPropertyValue('--c'));traits.append(t.trait)}
  function placer(){
-  const e=window.etat(),w=boite.clientWidth,h=boite.clientHeight,hautMin=e.app?84:8,basMax=h-(e.app?e.marge+8:66),pris=[],p=new THREE.Vector3();
+  const e=window.etat(),w=boite.clientWidth,h=boite.clientHeight,hautMin=e.app?(w<900?138:84):8,basMax=h-(e.app?e.marge+8:66),pris=[],p=new THREE.Vector3();
   p.copy(V(4,5,3)).project(cam);const cx=(p.x+1)/2*w,cy=(1-p.y)/2*h,ecart=e.vue==='ext'?Math.min(w,h)*.15:0,L=[];
-  for(const t of bulles){const vis=t.dataset.v.split(' ').includes(e.vue)&&(e.app||t.dataset.ou!=='app');
+  for(const t of bulles){const vis=t.dataset.v.split(' ').includes(e.vue)&&(!t.dataset.ou||t.dataset.ou==='hors-etage'&&!(e.app&&e.vue==='etage')||e.app&&(t.dataset.ou==='app'||t.dataset.ou==='avance'&&e.avance));
    p.copy(V(...t.dataset.p.split(',').map(Number))).project(cam);
    if(!vis||p.z>1){t.style.visibility='hidden';t.trait.style.display='none';continue}
    const ax=(p.x+1)/2*w,ay=(1-p.y)/2*h,n=Math.hypot(ax-cx,ay-cy)||1;
@@ -64,7 +64,7 @@ async function go(){
  }
  function voir(v){
   const[p,t]=VUES[v],ratio=boite.clientWidth/boite.clientHeight||1.5;oc.target.copy(V(...t));cam.position.copy(V(...p));
-  cam.position.sub(oc.target).multiplyScalar((v==='ext'?1.05:window.etat().app?1.12:.95)*(ratio<1.4?Math.min(1.7,1.4/ratio):1)).add(oc.target);oc.update();
+  cam.position.sub(oc.target).multiplyScalar((window.etat().app?(v==='ext'?1.2:1.32):v==='ext'?1.05:.95)*(ratio<1.4?Math.min(1.7,1.4/ratio):1)).add(oc.target);oc.update();
   const nv=v==='ext'?2:1;sols.visible=nv===1;
   for(const gr in fus){const vis=!((gr==='toi'&&nv<2)||(gr.startsWith('meu')&&nv===2));for(const m of fus[gr])m.visible=vis}
   poele.visible=nv===1;vueFaite=v;R.shadowMap.needsUpdate=true;
@@ -74,7 +74,8 @@ async function go(){
   if(e.vue!==vueFaite)voir(e.vue);
   if(e.heure!==dernierSoleil){dernierSoleil=e.heure;soleil(e.heure)}
   lueur.intensity=e.feu&&e.vue==='etage'?14:0;teinte(sols.userData.salon.material.color,e.salon);
-  cam.setViewOffset(boite.clientWidth,boite.clientHeight,0,e.marge/2-(e.marge?34:0),boite.clientWidth,boite.clientHeight);
+  for(const k of['chambre','bureau']){const c=sols.userData[k].material;c.opacity=e.avance?.72:.55;if(e.avance)teinte(c.color,e[k]);else c.color.set('#8d979c')}
+  cam.setViewOffset(boite.clientWidth,boite.clientHeight,0,e.marge/2-(e.marge?(boite.clientWidth<900?66:38):0),boite.clientWidth,boite.clientHeight);
   braise.emissive.set(e.feu?'#ff7a1a':'#000000');braise.color.set(e.feu?'#3a1c0c':'#111111');
   wake();
  }
@@ -82,7 +83,7 @@ async function go(){
  // toucher le sol d'une pièce ouvre sa fiche
  const rayon=new THREE.Raycaster(),clic=new THREE.Vector2();let x0,y0;
  cv.addEventListener('pointerdown',e=>{x0=e.clientX;y0=e.clientY});
- cv.addEventListener('pointerup',e=>{if(!window.etat().app||vueFaite!=='etage'||Math.hypot(e.clientX-x0,e.clientY-y0)>6)return;const r=cv.getBoundingClientRect();clic.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);rayon.setFromCamera(clic,cam);const t=rayon.intersectObjects(sols.children)[0];window.ouvrirFiche(t?t.object.userData.fiche:null)});
+ cv.addEventListener('pointerup',e=>{if(!window.etat().app||vueFaite!=='etage'||Math.hypot(e.clientX-x0,e.clientY-y0)>6)return;const r=cv.getBoundingClientRect();clic.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);rayon.setFromCamera(clic,cam);const t=rayon.intersectObjects(sols.children)[0];const q=t?.object.userData.piece;window.ouvrirFiche(q==='bureau'&&!window.etat().avance?'autre':q)});
  addEventListener('maj',maj);
  R.setSize(boite.clientWidth,boite.clientHeight,false);cam.aspect=boite.clientWidth/boite.clientHeight;cam.updateProjectionMatrix();
  maj();
@@ -129,7 +130,7 @@ function feuillage(S,A){const o=new THREE.Object3D(),c=new THREE.Color(),a=new T
 const ECHELLE=[[15,'#5b9fc4'],[17.7,'#f1cf7a'],[21,'#df6b3a']].map(([t,c])=>[t,new THREE.Color(c)]);
 function teinte(c,t){const[a,b]=t<ECHELLE[1][0]?ECHELLE:ECHELLE.slice(1);c.copy(a[1]).lerp(b[1],Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))))}
 function pieces(S){const g=new THREE.Group();for(const[c,n,,p]of D.pieces){if(c!=='ple'||/Placard|Escalier/.test(n))continue;const s=new THREE.Shape(p.map(([x,y])=>new THREE.Vector2(x,y))),salon=/Séjour/.test(n);
-  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshBasicMaterial({color:'#8d979c',transparent:true,opacity:salon?.72:.55,side:2,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.y=2.87;m.userData.fiche=salon?'salon':n==='Chambre'?'chambre':'autre';if(salon)g.userData.salon=m;g.add(m)}
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshBasicMaterial({color:'#8d979c',transparent:true,opacity:salon?.72:.55,side:2,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.y=2.87;m.userData.piece=salon?'salon':n==='Chambre'?'chambre':n==='Pièce 1'?'bureau':'autre';g.userData[m.userData.piece]=m;g.add(m)}
  S.add(g);return g}
 
 // Le poêle, à l'étage, devant la porte-fenêtre

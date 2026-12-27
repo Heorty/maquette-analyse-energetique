@@ -19,16 +19,17 @@
  <section id="une">
   <div class="l"><h1>Payez moins de chauffage, mesures à l’appui</h1>
    <div><p>Un boîtier suit la température chez vous. On vous dit quels réglages changer, puis on vérifie l’effet avec vos vraies mesures.</p>
-    <div class="boutons"><a class="bt plein" href="#commander" data-offre="suivi">Commencer le suivi</a><a class="bt" href="#commander" data-offre="gratuit">Voir ma maison d’abord, gratuit</a></div>
-    <p class="prix">5 € par mois, sans travaux et sans engagement.</p></div></div>
+    <div class="boutons"><a class="bt plein" href="#commander" data-offre="essentiel">Commencer le suivi</a><a class="bt" href="#commander" data-offre="gratuit">Voir ma maison d’abord, gratuit</a></div>
+    <p class="prix">À partir de <span data-prix="essentiel"></span> par mois, sans travaux et sans engagement.</p></div></div>
   <svg id="courbe" role="img"></svg>
+  <ul class="l" id="une-cles"><li><i class="k-la"></i>Quand vous êtes là et voulez avoir chaud</li><li><i class="k-avant"></i>Avant</li><li><i class="k-apres"></i>Après</li><li><i class="k-rien"></i>Chauffé pour rien</li><li><i style="background:#e0686a;height:8px"></i>Poêle allumé</li></ul>
   <p class="l" id="legende"></p>
  </section>
 
  <section class="l"><h2>Ce que vous saurez sur votre maison</h2>
   <p class="intro">Une facture dit ce que vous avez payé. Elle ne dit pas pourquoi, ni quoi changer.</p>
   <dl class="savoir">
-   <div><dt>Combien elle perd de chaleur</dt><dd><b>130 W</b> par degré d’écart avec dehors</dd></div>
+   <div><dt>Combien elle perd de chaleur</dt><dd><b>130 W</b> par degré d’écart avec dehors, avec Avancé</dd></div>
    <div><dt>Combien de temps elle reste chaude</dt><dd><b>55 h</b> d’inertie, donc on peut couper plus tôt</dd></div>
    <div><dt>Quel réglage compte vraiment</dt><dd><b id="s-c"></b> par an en passant de 20 à 19 °C</dd></div>
    <div><dt>Si ça a marché</dt><dd><b>Avant et après</b>, semaine par semaine</dd></div>
@@ -36,16 +37,16 @@
 
  <section class="l"><h2>Ce que vous pouvez gagner</h2>
   <div class="deux gains"><div><b>40 à 90 €</b><span>par an avec un poêle à granulés moyen</span></div><div><b>140 à 300 €</b><span>par an avec une facture de chauffage de 2 000 €</span></div></div>
-  <p class="intro">Ce sont des estimations, pas encore des résultats de clients. Le suivi coûte 60 € par an : si vos mesures montrent qu’il n’y a rien à gagner, on vous le dit et vous arrêtez.</p></section>
+  <p class="intro">Ce sont des estimations, pas encore des résultats de clients. Le suivi coûte de 60 à 120 € par an, selon l’abonnement : si vos mesures montrent qu’il n’y a rien à gagner, on vous le dit et vous arrêtez.</p></section>
 
  <section class="l parcours"><div><h2>Commencez par voir votre maison</h2>
-   <ol class="etapes suite"><li><h3>Votre maison en 3D, gratuite</h3><p>Quelques photos et un plan, même à main levée, aident à la dessiner. Touchez les bulles pour voir ce qu’on estime déjà.</p></li><li><h3>Le boîtier arrive par la poste</h3><p>Vous le posez dans la pièce principale, sans outil.</p></li><li><h3>Vos mesures remplacent les estimations</h3><p>Il faut 4 à 6 semaines pour connaître votre maison.</p></li><li><h3>Vous réglez, on vérifie</h3><p>Trois conseils au maximum, un à la fois.</p></li></ol>
+   <ol class="etapes suite"><li><h3>Votre maison en 3D, gratuite</h3><p>Quelques photos et un plan, même à main levée, aident à la dessiner. Touchez les bulles pour voir ce qu’on estime déjà.</p></li><li><h3>Le boîtier arrive par la poste</h3><p>Vous le posez dans la pièce principale, sans outil.</p></li><li><h3>Vos mesures remplacent les estimations</h3><p>Il faut 4 à 6 semaines pour connaître votre maison.</p></li><li><h3>Vous réglez, on vérifie</h3><p>Un conseil à la fois, puis la mesure dit s’il a marché.</p></li></ol>
    <div class="boutons"><a class="bt" href="#maison">Essayer la maison d’exemple</a></div></div>
   <div id="slot-accueil"></div></section>
 
  <section class="l"><h2>Ce qu’on ne fera pas</h2>
   <div class="trois"><div><h3>Vous vendre des travaux</h3><p>On cherche d’abord ce qui se règle sans dépenser.</p></div><div><h3>Revendre vos données</h3><p>Elles servent à votre suivi, et vous pouvez tout supprimer.</p></div><div><h3>Promettre un chiffre au hasard</h3><p>Chaque gain est expliqué, avec sa marge d’erreur.</p></div></div>
-  <div class="boutons fin"><a class="bt plein" href="#commander" data-offre="suivi">Commencer le suivi</a><a class="bt" href="#tarifs">Voir les tarifs</a></div></section>
+  <div class="boutons fin"><a class="bt plein" href="#commander" data-offre="essentiel">Commencer le suivi</a><a class="bt" href="#tarifs">Voir les tarifs</a></div></section>
 </div>
 
 <!-- ===== Le boîtier ===== -->
@@ -80,12 +81,15 @@
 
 <!-- ===== Tarifs ===== -->
 <div class="page" data-page="tarifs" hidden>
- <div class="l entete"><h1>Le suivi, 5 € par mois</h1><p>Pour commencer sans rien payer, regardez d’abord votre maison en 3D.</p></div>
- <div class="l offres">
-  <div class="carte phare"><h3>Suivi avec boîtier</h3><span class="montant">5 € <small>par mois</small></span><p>Plus une caution de 30 €, rendue au retour du boîtier.</p><ul><li>Le boîtier chez vous</li><li>Vos pertes de chaleur, mesurées</li><li>Trois conseils au maximum</li><li>L’effet vérifié, avant et après</li><li>Votre maison en 3D</li></ul><a class="bt plein" href="#commander" data-offre="suivi">S’abonner au suivi</a></div>
-  <div class="carte"><h3>Premier aperçu</h3><span class="montant">Gratuit</span><ul><li>Votre maison en 3D</li><li>Soleil et climat</li><li>Solaire et eau de pluie</li><li>Estimation avec une facture et la surface</li></ul><a class="bt" href="#commander" data-offre="gratuit">Voir ma maison</a></div>
+ <div class="l entete"><h1>Deux façons de suivre votre maison</h1><p>Essentiel pour savoir quoi régler. Avancé pour comprendre d’où viennent les pertes, pièce par pièce.</p></div>
+ <div class="l offres trois-offres">
+  <div class="carte phare"><h3>Essentiel</h3><span class="montant"><span data-prix="essentiel"></span> <small>par mois</small></span><ul><li><b><span data-capteurs="essentiel"></span> boîtier</b>, dans le salon</li><li>L’historique de vos journées</li><li>Vos présences et vos températures</li><li>Un conseil à la fois, chiffré</li><li>L’effet vérifié, avant et après</li></ul><p class="n">Caution de <span data-caution="essentiel"></span>, rendue au retour du boîtier.</p><a class="bt plein" href="#commander" data-offre="essentiel">Choisir Essentiel</a></div>
+  <div class="carte"><h3>Avancé</h3><span class="montant"><span data-prix="avance"></span> <small>par mois</small></span><ul><li><b><span data-capteurs="avance"></span> boîtiers</b>, dans les pièces de votre choix</li><li>Tout Essentiel</li><li>Les pièces comparées, température et humidité</li><li>Le détail des coûts, jour par jour</li><li>Trois conseils comparés, et vos propres essais</li></ul><p class="n">Caution de <span data-caution="avance"></span>, rendue au retour des boîtiers.</p><a class="bt plein" href="#commander" data-offre="avance">Choisir Avancé</a></div>
+  <div class="carte"><h3>Premier aperçu</h3><span class="montant">Gratuit</span><ul><li>Votre maison en 3D</li><li>Soleil et climat</li><li>Solaire et eau de pluie</li><li>Une première estimation, avec une facture et la surface</li></ul><a class="bt" href="#commander" data-offre="gratuit">Voir ma maison</a></div>
  </div>
- <p class="l n">Sans engagement, vous arrêtez quand vous voulez. Un boîtier dans une deuxième pièce : 2 € par mois, avec la même caution. Prix envisagés, à tester.</p>
+ <section class="l"><h2>Lequel choisir</h2><div class="deux"><div><h3>Plutôt Essentiel</h3><p>Un poêle ou une chaudière, une pièce principale, une facture modérée. Le bon réglage fait l’essentiel du gain.</p></div><div><h3>Plutôt Avancé</h3><p>Une grande maison, une facture de chauffage de 2 000 € ou plus, ou des pièces qui ne chauffent pas pareil.</p></div></div>
+  <div class="boutons"><a class="bt" href="#maison" data-voir="essentiel">Essayer Essentiel</a><a class="bt" href="#maison" data-voir="avance">Essayer Avancé</a></div></section>
+ <p class="l n" style="padding-top:26px">Sans engagement, vous arrêtez ou changez d’abonnement quand vous voulez. Prix envisagés, à tester.</p>
 </div>
 
 <!-- ===== Commande ===== -->
@@ -94,7 +98,7 @@
  <div class="l form"><div class="carte">
   <div class="avance" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
   <form id="f-commande" novalidate>
-   <fieldset data-etape="0"><legend>Votre offre</legend><label><input type="radio" name="offre" id="o-gratuit" value="Premier aperçu en 3D, gratuit">Premier aperçu en 3D, gratuit</label><label><input type="radio" name="offre" id="o-suivi" value="Suivi avec boîtier, 5 € par mois" checked>Suivi avec boîtier, 5 € par mois</label></fieldset>
+   <fieldset data-etape="0"><legend>Votre offre</legend><label><input type="radio" name="offre" id="o-gratuit" value="Premier aperçu en 3D, gratuit">Premier aperçu en 3D, gratuit</label><label><input type="radio" name="offre" id="o-essentiel" checked>Essentiel, <span data-prix="essentiel"></span> par mois : <span data-capteurs="essentiel"></span> boîtier</label><label><input type="radio" name="offre" id="o-avance">Avancé, <span data-prix="avance"></span> par mois : <span data-capteurs="avance"></span> boîtiers</label></fieldset>
    <fieldset data-etape="1" hidden><legend>Votre maison</legend>
     <label>Nom<input type="text" id="nom" autocomplete="off"></label><label>Adresse<input type="text" id="adresse" autocomplete="off" required></label>
     <div class="champs"><label>Surface chauffée en m²<input type="number" id="surface" placeholder="77" min="10" max="600"></label><label>Niveaux chauffés<select id="q-niveaux"><option>1</option><option>2</option><option>3 ou plus</option></select></label><label>Construite<select id="q-annee"><option>Je ne sais pas</option><option>Avant 1948</option><option>1948 à 1974</option><option>1975 à 2000</option><option>2001 à 2012</option><option>Après 2012</option></select></label><label>Chauffage principal<select id="chauffage"><option>Poêle à granulés</option><option>Gaz</option><option>Électricité</option><option>Pompe à chaleur</option><option>Fioul</option><option>Bûches</option></select></label><label>Toit<select id="q-toit"><option>Je ne sais pas</option><option>Isolé</option><option>Pas isolé</option></select></label><label>Fenêtres<select id="q-vitres"><option>Je ne sais pas</option><option>Double vitrage</option><option>Simple vitrage</option></select></label></div></fieldset>
@@ -108,7 +112,7 @@
      <svg viewBox="0 0 150 110" role="img" aria-label="Exemple de plan dessiné à la main : cuisine, salon et chambre, avec les longueurs 9 m et 6 m"><g fill="none" stroke="#2a4d8f" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M24 21c30-2 70 1 114-1 1 25-1 46 1 70-38 2-76-1-114 1-2-24 1-47-1-70"/><path d="M83 21c1 12-1 21 0 30M84 64c-1 9 1 17 0 26M24 56c14-1 26 1 36 0M74 55c4 1 6 0 9 1"/><path d="M40 18c9 1 16-1 24 0M40 23c9-1 16 1 24 0M100 18c8 1 14-1 22 0M100 23c8-1 14 1 22 0M54 88c-1-9 3-14 13-15"/><path d="M24 9c38-2 76 1 114 0M28 6l-5 3 5 4M134 5l5 4-5 3M12 22c-1 24 1 46 0 68M9 26l3-5 4 5M8 86l4 5 3-5" stroke-width="1.300"/></g><g fill="#2a4d8f" font-family="Segoe Print,Bradley Hand,Comic Sans MS,cursive" font-size="10"><text x="34" y="42" transform="rotate(-3 34 42)">cuisine</text><text x="30" y="72" transform="rotate(2 30 72)">chambre</text><text x="98" y="60" transform="rotate(-4 98 60)">salon</text><text x="74" y="104">9 m</text><text x="0" y="104">6 m</text></g></svg></div>
     <ul class="fichiers" id="l-plans" aria-live="polite"></ul>
     <label>Autre chose à savoir ?<textarea id="q-note" rows="3" placeholder="Une extension, un sous-sol, une pièce toujours froide…"></textarea></label></fieldset>
-   <fieldset data-etape="3" hidden><legend>Récapitulatif</legend><table><tr><td>Offre</td><td id="r-offre"></td></tr><tr id="r-caution"><td>Caution, rendue au retour</td><td>30 €</td></tr><tr><td id="r-lieu">Livraison</td><td id="r-adresse"></td></tr><tr><td>Photos et plans</td><td id="r-fichiers"></td></tr></table><p class="n" id="r-paie" style="margin:12px 0">Le paiement se ferait ici, chez un prestataire de paiement. Cette démonstration ne demande aucune carte.</p><label><input type="checkbox" id="accord" required><span>J’accepte que mes réponses, mes photos et mes plans<span id="r-mes">, ainsi que les mesures,</span> servent à mon analyse.</span></label></fieldset>
+   <fieldset data-etape="3" hidden><legend>Récapitulatif</legend><table><tr><td>Offre</td><td id="r-offre"></td></tr><tr id="r-caution"><td>Caution, rendue au retour</td><td id="r-somme"></td></tr><tr><td id="r-lieu">Livraison</td><td id="r-adresse"></td></tr><tr><td>Photos et plans</td><td id="r-fichiers"></td></tr></table><p class="n" id="r-paie" style="margin:12px 0">Le paiement se ferait ici, chez un prestataire de paiement. Cette démonstration ne demande aucune carte.</p><label><input type="checkbox" id="accord" required><span>J’accepte que mes réponses, mes photos et mes plans<span id="r-mes">, ainsi que les mesures,</span> servent à mon analyse.</span></label></fieldset>
    <div class="boutons"><button type="button" id="retour" hidden>Retour</button><button class="plein" id="suite">Continuer</button></div>
   </form>
  </div></div>
@@ -149,8 +153,9 @@
   <h2 style="margin:28px 0 10px">Questions fréquentes</h2>
   <details><summary>Est-ce un diagnostic ou un DPE ?</summary><p>Non. C’est une aide pour régler votre chauffage. Pour des travaux, voyez un conseiller France Rénov’ ou un audit.</p></details>
   <details><summary>Quelles photos et quels plans donner ?</summary><p>Chaque façade vue de face, le toit et l’appareil de chauffage. Pour les plans, un dessin à main levée avec quelques longueurs suffit. Rien n’est obligatoire, mais la maison en 3D sera plus fidèle.</p></details>
-  <details><summary>Qu’est-ce qui est gratuit ?</summary><p>La maquette 3D de votre maison, avec le soleil, le climat et une première estimation. Le suivi avec le boîtier coûte 5 € par mois.</p></details>
-  <details><summary>Pourquoi une caution ?</summary><p>Le boîtier vous est prêté. Les 30 € vous sont rendus quand il revient en bon état.</p></details>
+  <details><summary>Qu’est-ce qui est gratuit ?</summary><p>La maquette 3D de votre maison, avec le soleil, le climat et une première estimation. Le suivi coûte ensuite <span data-prix="essentiel"></span> par mois avec Essentiel, <span data-prix="avance"></span> avec Avancé.</p></details>
+  <details><summary>Essentiel ou Avancé ?</summary><p>Essentiel suit une pièce et donne un conseil à la fois. Avancé suit trois pièces, les compare et détaille les coûts. Il se justifie surtout avec une grosse facture ou des pièces difficiles à chauffer.</p></details>
+  <details><summary>Pourquoi une caution ?</summary><p>Les boîtiers vous sont prêtés. La caution, <span data-caution="essentiel"></span> par boîtier, vous est rendue quand ils reviennent en bon état.</p></details>
   <details><summary>Et s’il n’y a rien à gagner ?</summary><p>On vous le dit, et vous pouvez arrêter le suivi.</p></details>
   <details><summary>Ça marche avec quel chauffage ?</summary><p>On commence par les poêles à granulés. Les autres énergies viendront ensuite.</p></details>
   <div class="boutons"><a class="bt" href="#contact">Nous écrire</a></div>
@@ -173,38 +178,61 @@
  <p id="phrase"><b id="p-salon"></b><span id="p-reste"></span></p>
  <a class="bt" id="ouvrir" href="#menu">Menu</a>
 
+ <div id="formule"><div class="segment formule" role="group" aria-label="Abonnement montré dans la démonstration"><button data-formule="essentiel">Essentiel</button><button data-formule="avance">Avancé</button></div></div>
+
  <div id="bas">
-  <div id="idee"><p id="i-texte" aria-live="polite"></p><div><button class="plein" id="i-oui"></button><button id="i-non">Annuler</button></div></div>
+  <div id="titre"><button id="j-prec" aria-label="Jour précédent">‹</button><p><b id="j-genre"></b> <span id="j-nom"></span><small id="j-total"></small></p><button id="j-suiv" aria-label="Jour suivant">›</button><div class="segment" id="j-vue" role="group" aria-label="Durée affichée"><button data-plage="jour">Jour</button><button data-plage="semaine">7 jours</button></div></div>
   <div id="ligne">
    <button id="jouer" aria-label="Rejouer la journée"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.500 16 10 6 16.500Z"/></svg></button>
    <div id="frise"><svg id="graphe" aria-hidden="true"></svg></div>
-   <div id="consigne" role="group" aria-label="Température voulue"><button data-pas="1" aria-label="Un degré de plus">+</button><output id="o-c"></output><button data-pas="-1" aria-label="Un degré de moins">−</button></div>
+   <div id="consigne" role="group" aria-label="Essayer une autre température"><button data-pas="1" aria-label="Un degré de plus">+</button><output id="o-c"></output><button data-pas="-1" aria-label="Un degré de moins">−</button></div>
   </div>
+  <ul id="cles"></ul>
+  <div id="idee"><p id="i-texte" aria-live="polite"></p><div><button class="plein" id="i-oui"></button><button id="i-non">Annuler</button></div></div>
  </div>
 
  <aside id="panneau" hidden>
   <a class="bt fermer" href="#maison" aria-label="Fermer">✕</a>
   <div class="page" data-page="menu" hidden><h1>Maison d’exemple</h1><p class="n">Démonstration, mesures inventées.</p>
-   <ul class="liste"><li><a href="#reglages">Ma maison et mon chauffage</a></li><li><a href="#conseils">Mes conseils</a></li><li><a href="#suivi">Avant et après</a></li><li><a href="#chiffres">Ma maison en chiffres</a></li><li><a href="#mon-boitier">Mon boîtier</a></li><li><a href="#mode-emploi">Mode d’emploi</a></li><li><a href="#accueil">Quitter mon espace</a></li></ul></div>
+   <p class="n" style="margin:14px 0 6px">Abonnement montré</p><div class="segment formule" role="group" aria-label="Abonnement montré dans la démonstration"><button data-formule="essentiel">Essentiel</button><button data-formule="avance">Avancé</button></div>
+   <ul class="liste"><li><a href="#habitudes">Mes habitudes</a></li><li><a href="#reglages">Ma maison et mon chauffage</a></li><li><a href="#conseils"><span class="seul-essentiel">Mon conseil</span><span class="seul-avance">Mes conseils</span></a></li><li><a href="#suivi">Avant et après</a></li><li class="seul-avance"><a href="#pieces">Pièce par pièce</a></li><li class="seul-avance"><a href="#historique">Historique et coûts</a></li><li class="seul-avance"><a href="#chiffres">Analyse de ma maison</a></li><li><a href="#mon-boitier"><span class="seul-essentiel">Mon boîtier</span><span class="seul-avance">Mes boîtiers</span></a></li><li><a href="#mode-emploi">Mode d’emploi</a></li><li><a href="#accueil">Quitter mon espace</a></li></ul></div>
+  <div class="page" data-page="habitudes" hidden><a class="retour" href="#menu">‹ Menu</a><h1>Mes habitudes</h1><p class="n">Dites quand vous êtes là et la chaleur que vous voulez. Le graphique et les conseils suivent.</p>
+   <form id="f-habitudes" novalidate>
+   <div class="segment" role="group" aria-label="Jours concernés"><button type="button" data-quand="s_">Semaine</button><button type="button" data-quand="w_">Week-end</button></div>
+   <div class="bande" id="b-bande" aria-hidden="true"></div>
+   <div class="champs"><label>On se lève<select id="b-lever"></select></label><label>On se couche<select id="b-cou"></select></label></div>
+   <label class="case"><input type="checkbox" id="b-vide">Personne à la maison dans la journée</label>
+   <div class="champs" id="b-sorties"><label>Départ<select id="b-dep"></select></label><label>Retour<select id="b-ret"></select></label></div>
+   <h2>Températures visées</h2><div class="degre"><span>Quand on est là</span><div role="group" aria-label="Quand on est là"><button type="button" data-degre="c" data-pas="-1" aria-label="Un degré de moins">−</button><output id="v-c"></output><button type="button" data-degre="c" data-pas="1" aria-label="Un degré de plus">+</button></div></div><div class="degre"><span>Quand on est absent</span><div role="group" aria-label="Quand on est absent"><button type="button" data-degre="ta" data-pas="-1" aria-label="Un degré de moins">−</button><output id="v-ta"></output><button type="button" data-degre="ta" data-pas="1" aria-label="Un degré de plus">+</button></div></div><div class="degre"><span>La nuit</span><div role="group" aria-label="La nuit"><button type="button" data-degre="tn" data-pas="-1" aria-label="Un degré de moins">−</button><output id="v-tn"></output><button type="button" data-degre="tn" data-pas="1" aria-label="Un degré de plus">+</button></div></div>
+   <h2>Horaires du chauffage</h2><p class="n">Ceux qui sont réglés aujourd’hui sur votre appareil.</p><div class="champs"><label>Matin, de<select id="b-d1"></select></label><label>à<select id="b-f1"></select></label><label>Soir, de<select id="b-d2"></select></label><label>à<select id="b-f2"></select></label></div>
+   <label class="case"><input type="checkbox" id="m-fragile">Une personne âgée, fragile ou un bébé vit ici</label>
+   <button type="button" class="zero">Revenir à la maison d’exemple</button></form>
+   <p class="bilan" id="h-bilan" role="status"></p></div>
   <div class="page" data-page="reglages" hidden><a class="retour" href="#menu">‹ Menu</a><h1>Ma maison et mon chauffage</h1><p class="n">Changez une réponse, la maison et les euros suivent.</p>
    <form id="f-maison" novalidate>
    <h2>Ma maison</h2><div class="champs"><label>Surface chauffée, m²<input type="number" id="m-surface" min="15" max="400" inputmode="numeric"></label><label>Toit<select id="m-toit"><option value="inconnu">Je ne sais pas</option><option value="isole">Isolé</option><option value="non">Pas isolé</option></select></label><label>Murs<select id="m-murs"><option value="inconnu">Je ne sais pas</option><option value="isole">Isolés</option><option value="non">Pas isolés</option></select></label><label>Fenêtres<select id="m-vitres"><option value="inconnu">Je ne sais pas</option><option value="double">Double vitrage</option><option value="simple">Simple vitrage</option></select></label></div>
    <h2>Mon chauffage</h2><div class="champs"><label class="large">Énergie<select id="m-energie"></select></label><label>Puissance, kW<input type="number" id="m-kw" min="1" max="50" step="0.5" inputmode="decimal"></label><label><span id="l-prix"></span><input type="number" id="m-prix" min="0" step="any" inputmode="decimal"></label></div>
-   <h2>Mes habitudes</h2><div class="champs"><label>Température voulue<select id="m-c"><option value="16">16 °C</option><option value="17">17 °C</option><option value="18">18 °C</option><option value="19">19 °C</option><option value="20">20 °C</option><option value="21">21 °C</option><option value="22">22 °C</option><option value="23">23 °C</option></select></label><label>Heure du lever<select id="m-lever"><option value="5">5 h</option><option value="5.5">5 h 30</option><option value="6">6 h</option><option value="6.5">6 h 30</option><option value="7">7 h</option><option value="7.5">7 h 30</option><option value="8">8 h</option><option value="8.5">8 h 30</option><option value="9">9 h</option><option value="9.5">9 h 30</option><option value="10">10 h</option></select></label><label>Matin, de<select id="m-d1"><option value="2">2 h</option><option value="2.5">2 h 30</option><option value="3">3 h</option><option value="3.5">3 h 30</option><option value="4">4 h</option><option value="4.5">4 h 30</option><option value="5">5 h</option><option value="5.5">5 h 30</option><option value="6">6 h</option><option value="6.5">6 h 30</option><option value="7">7 h</option><option value="7.5">7 h 30</option><option value="8">8 h</option><option value="8.5">8 h 30</option><option value="9">9 h</option><option value="9.5">9 h 30</option><option value="10">10 h</option><option value="10.5">10 h 30</option><option value="11">11 h</option></select></label><label>à<select id="m-f1"><option value="3">3 h</option><option value="3.5">3 h 30</option><option value="4">4 h</option><option value="4.5">4 h 30</option><option value="5">5 h</option><option value="5.5">5 h 30</option><option value="6">6 h</option><option value="6.5">6 h 30</option><option value="7">7 h</option><option value="7.5">7 h 30</option><option value="8">8 h</option><option value="8.5">8 h 30</option><option value="9">9 h</option><option value="9.5">9 h 30</option><option value="10">10 h</option><option value="10.5">10 h 30</option><option value="11">11 h</option><option value="11.5">11 h 30</option><option value="12">12 h</option><option value="12.5">12 h 30</option><option value="13">13 h</option><option value="13.5">13 h 30</option><option value="14">14 h</option><option value="14.5">14 h 30</option><option value="15">15 h</option></select></label><label>Soir, de<select id="m-d2"><option value="12">12 h</option><option value="12.5">12 h 30</option><option value="13">13 h</option><option value="13.5">13 h 30</option><option value="14">14 h</option><option value="14.5">14 h 30</option><option value="15">15 h</option><option value="15.5">15 h 30</option><option value="16">16 h</option><option value="16.5">16 h 30</option><option value="17">17 h</option><option value="17.5">17 h 30</option><option value="18">18 h</option><option value="18.5">18 h 30</option><option value="19">19 h</option><option value="19.5">19 h 30</option><option value="20">20 h</option><option value="20.5">20 h 30</option><option value="21">21 h</option><option value="21.5">21 h 30</option><option value="22">22 h</option></select></label><label>à<select id="m-f2"><option value="14">14 h</option><option value="14.5">14 h 30</option><option value="15">15 h</option><option value="15.5">15 h 30</option><option value="16">16 h</option><option value="16.5">16 h 30</option><option value="17">17 h</option><option value="17.5">17 h 30</option><option value="18">18 h</option><option value="18.5">18 h 30</option><option value="19">19 h</option><option value="19.5">19 h 30</option><option value="20">20 h</option><option value="20.5">20 h 30</option><option value="21">21 h</option><option value="21.5">21 h 30</option><option value="22">22 h</option><option value="22.5">22 h 30</option><option value="23">23 h</option><option value="23.5">23 h 30</option><option value="24">24 h</option></select></label></div>
-   <label class="case"><input type="checkbox" id="m-fragile">Une personne âgée, fragile ou un bébé vit ici</label>
-   <button type="button" id="m-zero">Revenir à la maison d’exemple</button></form>
-   <p id="bilan" role="status"></p></div>
-  <div class="page" data-page="conseils" hidden><a class="retour" href="#menu">‹ Menu</a><h1>Mes conseils</h1>
-   <div class="conseil" id="k-c"><div class="haut"><h3 id="t-c"></h3><span class="gain" id="g-c"></span></div><p id="x-c"></p><div class="boutons"><button data-idee="c">Voir l’effet</button></div></div>
-   <div class="conseil" id="k-d1"><div class="haut"><h3 id="t-d1"></h3><span class="gain" id="g-d1"></span></div><p id="x-d1"></p><div class="boutons"><button data-idee="d1">Voir l’effet</button></div></div>
-   <div class="conseil" id="k-rien"><h3>Rien à changer sur vos réglages</h3><p>Avec vos réponses, on ne trouve pas d’économie sans perdre en confort.</p></div>
-   <div class="conseil"><div class="haut"><h3>Fermer les volets la nuit</h3><span class="gain" style="color:var(--doux)">à mesurer</span></div><p>On compare une semaine avec et une semaine sans.</p></div>
+   <button type="button" class="zero">Revenir à la maison d’exemple</button></form>
+   <p class="bilan" id="bilan" role="status"></p></div>
+  <div class="page" data-page="conseils" hidden><a class="retour" href="#menu">‹ Menu</a><h1 id="k-titre"></h1>
+   <div id="k-liste"></div>
+   <p class="n seul-essentiel" style="margin-top:12px">Un seul conseil à la fois. L’abonnement Avancé en compare trois.</p>
+   <div class="conseil seul-avance"><div class="haut"><h3>Fermer les volets la nuit</h3><span class="gain" style="color:var(--doux)">à mesurer</span></div><p>On compare une semaine avec et une semaine sans.</p></div>
    <details><summary>Comment on calcule</summary><p class="n" id="calcul"></p></details></div>
-  <div class="page" data-page="suivi" hidden><a class="retour" href="#menu">‹ Menu</a><h1>Avant et après</h1><p class="n">Exemple avec un poêle à granulés, en kg par semaine.</p><div class="barres" id="barres"></div><p>En bleu avant, en vert après : environ 4 kg de moins par semaine. Encore quelques semaines pour en être sûr.</p><h2>À l’essai</h2><p id="essai-cours">Aucun réglage pour l’instant.</p></div>
-  <div class="page" data-page="chiffres" hidden><a class="retour" href="#menu">‹ Menu</a><h1>Ma maison en chiffres</h1>
+  <div class="page" data-page="suivi" hidden><a class="retour" href="#menu">‹ Menu</a><h1>Avant et après</h1><p class="n">Exemple avec un poêle à granulés, en kg par semaine.</p><div class="barres" id="barres"></div><p>En bleu avant, en vert après : environ 4 kg de moins par semaine. Encore quelques semaines pour en être sûr.</p><h2>À l’essai</h2><p id="essai-cours">Aucun réglage pour l’instant.</p><div class="seul-avance"><h2>Ce que chaque réglage rapporterait</h2><table id="k-rapport"></table><p class="n" style="margin-top:8px">Estimations, une par une. Après l’essai, la mesure les remplace.</p></div></div>
+  <div class="page" data-page="pieces" hidden><a class="retour" href="#menu">‹ Menu</a><h1>Pièce par pièce</h1><p class="n">Températures mesurées, <span id="d-pjour"></span>. En vert, quand vous êtes là.</p>
+   <svg id="d-pieces" class="dessin" viewBox="0 0 352 170" role="img" aria-label="Températures du salon, de la chambre et du bureau sur la journée"></svg>
+   <table id="d-ptable"></table><h2>Ce qu’on en conclut</h2><ul class="dit" id="d-pdit"></ul></div>
+  <div class="page" data-page="historique" hidden><a class="retour" href="#menu">‹ Menu</a><h1>Historique et coûts</h1><p class="n">Du 7 au 13 janvier. Température mesurée, consommation estimée d’après les horaires.</p>
+   <h2>Le salon, heure par heure</h2><svg id="d-carte" class="dessin" viewBox="0 0 324 158" role="img" aria-label="Température du salon, une ligne par jour et une case par heure"></svg><p class="n">Bleu, il fait frais. Orange, 20 °C et plus. Trait vert : vous êtes là.</p>
+   <h2>Où part l’argent</h2><table id="d-couts"></table>
+   <h2>Jour par jour</h2><table id="d-jours"></table>
+   <h2>Votre relevé</h2><div class="champs"><label class="large"><span id="l-conso"></span><input type="number" id="s-conso" min="0" step="any" inputmode="decimal"></label></div><p class="message" id="d-conso" role="status"></p></div>
+  <div class="page" data-page="chiffres" hidden><a class="retour" href="#menu">‹ Menu</a><h1>Analyse de ma maison</h1>
    <div class="chiffres"><div><span>Perd</span><b id="n-h"></b></div><div><span>Garde la chaleur</span><b id="n-tau"></b></div><div><span id="n-nom"></span><b id="n-sem"></b></div><div><span>Humidité</span><b>52 %</b></div></div>
-   <table style="margin-top:18px"><tr><td>Surface chauffée</td><td id="n-s"></td></tr><tr><td>Construction</td><td>années 1960</td></tr><tr><td id="n-app"></td><td id="n-kw"></td></tr><tr><td>Soleil, relief déduit</td><td>≈ 1 630 h/an</td></tr><tr><td>Eau de pluie, un pan de toit</td><td>≈ 49 m³/an</td></tr><tr><td>Solaire, toit ouest, 3 kWc</td><td>≈ 2 950 kWh/an</td></tr></table><p class="n" style="margin-top:12px">Estimations. Ce n’est ni un diagnostic ni un DPE.</p><div class="boutons"><a class="bt" href="#reglages">Modifier</a></div></div>
-  <div class="page" data-page="mon-boitier" hidden><a class="retour" href="#menu">‹ Menu</a><h1>Mon boîtier</h1><table><tr><td>État</td><td>en mesure, semaine 5 sur 6</td></tr><tr><td>Dernier envoi</td><td>aujourd’hui à 7 h 10</td></tr><tr><td>Piles</td><td>82 %</td></tr></table>
+   <h2>Ce qu’on en conclut</h2><ul class="dit" id="n-dit"></ul>
+   <table style="margin-top:18px"><tr><td>Se réchauffe de</td><td id="n-monte"></td></tr><tr><td>Heures chauffées pour rien</td><td id="n-rien"></td></tr><tr><td>Surface chauffée</td><td id="n-s"></td></tr><tr><td id="n-app"></td><td id="n-kw"></td></tr></table><p class="n" style="margin-top:12px">Estimations. Ce n’est ni un diagnostic ni un DPE.</p><div class="boutons"><a class="bt" href="#reglages">Modifier</a></div></div>
+  <div class="page" data-page="mon-boitier" hidden><a class="retour" href="#menu">‹ Menu</a><h1><span class="seul-essentiel">Mon boîtier</span><span class="seul-avance">Mes boîtiers</span></h1><p class="seul-avance">Salon, chambre et bureau.</p><table><tr><td>État</td><td>en mesure, semaine 5 sur 6</td></tr><tr><td>Dernier envoi</td><td>aujourd’hui à 7 h 10</td></tr><tr><td>Piles</td><td>82 %</td></tr></table>
    <h2>Signaler</h2><div class="boutons"><button data-bascule aria-pressed="false">Absents</button><button data-bascule aria-pressed="false">Invités</button><button data-bascule aria-pressed="false">Appoint utilisé</button></div>
    <h2>Mes données</h2><div class="boutons"><button id="suppr">Tout supprimer</button></div><p class="message" id="suppr-ok" role="status"></p></div>
  </aside>
@@ -221,11 +249,12 @@
   <button class="bulle" data-f="salon" data-v="etage" data-p="3.6,2.2,3.4" data-ou="app" style="--c:#a92f31"><b>Salon</b><small></small></button>
   <button class="bulle" data-f="poele" data-v="etage" data-p="7.45,2.6,3.9" style="--c:#a92f31"><b>Poêle</b><small></small></button>
   <button class="bulle" data-f="chambre" data-v="etage" data-p="6.2,9.5,3.4" style="--c:#5c6b73"><b>Chambre</b><small></small></button>
+  <button class="bulle" data-f="bureau" data-v="etage" data-p="1.4,9.2,3.4" data-ou="avance" style="--c:#6f5aa8"><b>Bureau</b><small></small></button>
   <button class="bulle" data-f="soleil" data-v="ext" data-p="4,5.5,10.6" style="--c:#c0700c"><b>Soleil</b><small>≈ 1 600 h par an</small></button>
   <button class="bulle" data-f="solaire" data-v="ext" data-p="2,7.5,7" style="--c:#c0700c"><b>Panneaux solaires</b><small>≈ 2 900 kWh par an</small></button>
   <button class="bulle" data-f="toit" data-v="ext" data-p="6.2,2.5,6.9" style="--c:#a92f31"><b>Toit</b><small></small></button>
   <button class="bulle" data-f="eau" data-v="ext" data-p="9.07,-0.45,1.75" style="--c:#2a6f97"><b>Eau de pluie</b><small>≈ 50 m³ par an</small></button>
-  <button class="bulle" data-f="fenetres" data-v="ext etage" data-p="2.2,-0.1,4.2" style="--c:#c0700c"><b>Fenêtres</b><small>6 h de soleil en hiver</small></button>
+  <button class="bulle" data-f="fenetres" data-v="ext etage" data-ou="hors-etage" data-p="2.2,-0.1,4.2" style="--c:#c0700c"><b>Fenêtres</b><small>6 h de soleil en hiver</small></button>
  </div>
  <div class="vues" role="group" aria-label="Vue de la maison"><button data-vue="ext" aria-pressed="true">Dehors</button><button data-vue="etage" aria-pressed="false">Étage</button></div>
  <section id="fiche" hidden aria-live="polite"><button id="fermer" aria-label="Fermer">✕</button><div id="corps"></div></section>
