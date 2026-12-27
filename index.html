@@ -18,7 +18,7 @@
 <div class="page" data-page="accueil">
  <section id="une">
   <div class="l"><h1>Payez moins de chauffage, mesures à l’appui</h1>
-   <div><p>Un boîtier suit la température chez vous. On vous dit quels réglages changer, puis on vérifie l’effet avec vos vraies mesures.</p>
+   <div><p>Un boîtier suit la température chez vous. On vous dit quels réglages changer, puis on vérifie l’effet avec vos vraies mesures. Vous payez moins, et vous brûlez moins.</p>
     <div class="boutons"><a class="bt plein" href="#commander" data-offre="essentiel">Commencer le suivi</a><a class="bt" href="#commander" data-offre="gratuit">Voir ma maison d’abord, gratuit</a></div>
     <p class="prix">À partir de <span data-prix="essentiel"></span> par mois, sans travaux et sans engagement.</p></div></div>
   <div class="l" id="une-graphe"><h2>Température du salon pendant une journée d’hiver</h2><svg id="courbe" role="img"></svg></div>
@@ -31,13 +31,15 @@
   <dl class="savoir">
    <div><dt>Combien elle perd de chaleur</dt><dd><b>130 W</b> par degré d’écart avec dehors, avec Avancé</dd></div>
    <div><dt>Combien de temps elle reste chaude</dt><dd><b>55 h</b> d’inertie, donc on peut couper plus tôt</dd></div>
-   <div><dt>Quel réglage compte vraiment</dt><dd><b id="s-c"></b> par an en passant de 20 à 19 °C</dd></div>
+   <div><dt>Quel réglage compte vraiment</dt><dd><b id="s-c"></b> par an en passant de 20 à 19 °C<span id="s-co2"></span></dd></div>
    <div><dt>Si ça a marché</dt><dd><b>Avant et après</b>, semaine par semaine</dd></div>
   </dl><p class="n">Réponses de la maison d’exemple. Les vôtres viendront de votre boîtier.</p></section>
 
- <section class="l"><h2>Ce que vous pouvez gagner</h2>
-  <div class="deux gains"><div><b>40 à 90 €</b><span>par an avec un poêle à granulés moyen</span></div><div><b>140 à 300 €</b><span>par an avec une facture de chauffage de 2 000 €</span></div></div>
-  <p class="intro">Ce sont des estimations, pas encore des résultats de clients. Le suivi coûte de 60 à 120 € par an, selon l’abonnement : si vos mesures montrent qu’il n’y a rien à gagner, on vous le dit et vous arrêtez.</p></section>
+ <section class="l"><h2>Ce que vous pouvez gagner, et ne pas brûler</h2>
+  <div class="deux gains"><div><b>40 à 90 €</b><span>par an avec un poêle à granulés moyen</span><p class="vert"><strong>7 à 15 sacs de granulés en moins</strong>450 à 1 000 kWh, et 15 à 30 kg de CO₂ évités par an</p></div><div><b>140 à 300 €</b><span>par an avec une facture de chauffage de 2 000 €</span><p class="vert"><strong>90 à 195 litres de fioul en moins</strong>900 à 1 900 kWh, et 290 à 630 kg de CO₂ évités par an, si vous chauffez au fioul</p></div></div>
+  <p class="intro">Avec le bois et les granulés, l’effet sur le CO₂ est faible : brûler moins, c’est surtout moins de fumées, de particules fines et de bois à transporter. Avec le gaz, et plus encore le fioul, il est bien plus grand.</p>
+  <p class="intro">Ce sont des estimations, pas encore des résultats de clients. Le suivi coûte de 60 à 120 € par an, selon l’abonnement : si vos mesures montrent qu’il n’y a rien à gagner, on vous le dit et vous arrêtez.</p>
+  <p class="n">CO₂ estimé avec les facteurs officiels du diagnostic de performance énergétique : <a href="https://www.legifrance.gouv.fr/codes/section_lc/JORFTEXT000000788395/LEGISCTA000020491589/">arrêté, annexes 3 et 4</a>.</p></section>
 
  <section class="l"><h2>Utile l’hiver, utile l’été</h2>
   <div class="deux annee" style="margin-top:22px"><div class="hiv"><h3>L’hiver, chauffer juste</h3><p>« Vendredi, grand froid : allumez à 5 h 30. » L’heure est calculée pour votre maison, pas pour une maison moyenne.</p></div><div class="est"><h3>L’été, garder le frais</h3><p>« Fermez tout à 9 h, ouvrez à 22 h. » Quand fermer les volets, quand ouvrir la nuit, et combien de degrés vous gagnez.</p></div></div>
@@ -213,7 +215,7 @@
    <h2>On veille pour vous</h2><ul class="veille" id="w-veille"></ul><p class="n">Vous recevez un message seulement si quelque chose cloche. C’est une aide, pas un système de sécurité.</p>
    <div class="boutons"><button id="w-exemple">Voir un exemple d’alerte</button></div></div>
   <div class="page" data-page="bilan" hidden><a class="retour" href="#menu">‹ Menu</a><h1 id="n-mois"></h1><p class="n">Exemple du message envoyé chaque début de mois.</p>
-   <div class="verdict gros"><b id="n-gros"></b><span id="n-sous"></span></div><table id="n-lignes"></table><p id="n-prix" style="margin-top:12px"></p></div>
+   <div class="verdict gros"><b id="n-gros"></b><span id="n-sous"></span></div><table id="n-lignes"></table><p id="n-prix" style="margin-top:12px"></p><p class="n" id="n-eco"></p></div>
   <div class="page" data-page="vacances" hidden><a class="retour" href="#menu">‹ Menu</a><h1>Partir en vacances</h1><p class="n">Dites combien de temps, on calcule quand baisser et quand rallumer.</p>
    <div class="degre"><span>Je pars</span><div role="group" aria-label="Je pars"><button type="button" data-absent="-1" aria-label="Moins">−</button><output id="a-jours"></output><button type="button" data-absent="1" aria-label="Plus">+</button></div></div><h2>Ce qu’il faut faire</h2><ul class="dit" id="a-dit"></ul><p class="n">Pour un départ en janvier. Il faut un chauffage programmable, ou quelqu’un pour le rallumer.</p></div>
   <div class="page" data-page="entretien" hidden><a class="retour" href="#menu">‹ Menu</a><h1>Réserves et entretien</h1>

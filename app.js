@@ -30,6 +30,11 @@ const HEURES=['d1','f1','d2','f2'];
 const PERTES={toit:{isole:.85,non:1.25},murs:{isole:.85,non:1.2},vitres:{double:.95,simple:1.1}};
 const M={...EXEMPLE};try{const m=JSON.parse(localStorage.getItem('ma-maison')||'{}');for(const k in EXEMPLE)if(typeof m[k]===typeof EXEMPLE[k])M[k]=m[k];if(!ENERGIES[M.energie])M.energie='granules'}catch{}
 const pertes=()=>['toit','murs','vitres'].reduce((x,k)=>x*(PERTES[k][M[k]]||1),130*M.surface/77),reserve=()=>130*55*M.surface/77;
+// kWh contenus dans une unité achetée, et kg de CO2 par kWh : arrêté du diagnostic de performance énergétique, annexes 3 et 4
+const CARBONE={granules:[4.6,.030],buches:[1680,.030],gaz:[1,.227],fioul:[9.97,.324],elec:[1,.079],pac:[1,.079]};
+// eu : des euros économisés sur le chauffage
+function eco(eu,k=M.energie,prix){const e=ENERGIES[k],n=eu/((prix??M.prix)/e.par),kwh=n*CARBONE[k][0],rond=x=>x>=100?Math.round(x/10)*10:Math.round(x);
+ return{kwh:rond(kwh),co2:rond(kwh*CARBONE[k][1]),quoi:k==='granules'?`${fr(Math.round(n/1.5)/10,n<150&&Math.round(n/1.5)%10?1:0)} ${n<30?'sac':'sacs'} de granulés de 15 kg`:k==='buches'?`${fr(n,2)} stère de bois`:k==='fioul'?`${fr(n,0)} litres de fioul`:`${fr(rond(n),0)} kWh ${k==='gaz'?'de gaz':'d’électricité'}`}}
 const energie=()=>ENERGIES[M.energie],kwhPrix=()=>M.prix/energie().par/energie().utile;
 const DEHORS=[-.8,-1.5,-1.9,-2,-1.9,-1.5,-.8,0,1,2,3,4,4.8,5.5,5.9,6,5.9,5.5,4.8,4,3,2,1,0,-.8];
 const lire=(t,h)=>{const x=Math.min(24,Math.max(0,h))/24*(t.length-1),i=Math.min(t.length-2,x|0);return t[i]+(t[i+1]-t[i])*(x-i)};
@@ -297,10 +302,11 @@ function fidele(){
  // le bilan du mois
  if(ete){const S=ETE_AV,B=ETE_ES,ch=X=>somme(X.flatMap((d,j)=>d.T.slice(0,96).map((t,k)=>moment(JETE[j].t,k/4)==='la'&&t>M.ce+.1?.25:0)));
   $('n-mois').textContent='Bilan de juillet';$('n-gros').textContent=`${fr(maxi(B))} °C au plus chaud`;$('n-sous').textContent=`au lieu de ${fr(maxi(S))} °C, si vous suivez les consignes`;
-  $('n-lignes').innerHTML=[['Heures trop chaudes, par semaine',`${Math.round(ch(B))} h au lieu de ${Math.round(ch(S))}`],...(M.clim?[['Climatisation, par mois',`≈ ${fr(climKwh(B)/7*31*.2,0)} € au lieu de ${fr(climKwh(S)/7*31*.2,0)}`]]:[])].map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td></tr>`).join('');$('n-prix').textContent='L’été, on compte en degrés. On ne promet pas d’euros sans climatisation.'}
+  $('n-lignes').innerHTML=[['Heures trop chaudes, par semaine',`${Math.round(ch(B))} h au lieu de ${Math.round(ch(S))}`],...(M.clim?[['Électricité non consommée',`≈ ${fr((climKwh(S)-climKwh(B))/7*31,0)} kWh`],['Climatisation, par mois',`≈ ${fr(climKwh(B)/7*31*.2,0)} € au lieu de ${fr(climKwh(S)/7*31*.2,0)}`]]:[])].map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td></tr>`).join('');$('n-eco').textContent='';$('n-prix').textContent='L’été, on compte en degrés. On ne promet pas d’euros sans climatisation.'}
  else{const g=IDEES[0],parMois=g?g.g/220*31:0,eu=semaine()/7*31*kwhPrix(),abo=OFFRES[avance?'avance':'essentiel'].prix*2;
   $('n-mois').textContent='Bilan de décembre';$('n-gros').textContent=g?`≈ ${fr(parMois,0)} € économisés`:'Rien à gagner ce mois-ci';$('n-sous').textContent=g?`en suivant le conseil : ${g.n[0].toLowerCase()+g.n.slice(1)}`:'vos réglages sont déjà bons';
-  $('n-lignes').innerHTML=[['Chauffage du mois',`≈ ${qte(semaine()/7*31)}, ${fr(eu-parMois,0)} €`],['Depuis novembre',`≈ ${fr(parMois*2,0)} € économisés`],['Abonnement, même période',`${abo} €`]].map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td></tr>`).join('');
+  $('n-lignes').innerHTML=[['Chauffage du mois',`≈ ${qte(semaine()/7*31)}, ${fr(eu-parMois,0)} €`],['Depuis novembre',`≈ ${fr(parMois*2,0)} € économisés`],...(g?[['Énergie non consommée ce mois',`≈ ${eco(parMois).kwh} kWh`],['CO₂ évité',`≈ ${eco(parMois).co2} kg`],['Cela représente',eco(parMois).quoi]]:[]),['Abonnement, même période',`${abo} €`]].map(l=>`<tr><td>${l[0]}</td><td>${l[1]}</td></tr>`).join('');
+  $('n-eco').textContent=!g?'':['granules','buches'].includes(M.energie)?'Avec le bois, l’effet sur le CO₂ est faible. Brûler moins, c’est surtout moins de fumées et de particules.':'Estimations, calculées avec les facteurs officiels du diagnostic de performance énergétique.';
   $('n-prix').textContent=parMois*2>=abo?'L’abonnement est remboursé.':'Les économies ne couvrent pas encore l’abonnement : on vous le dit aussi.'}
  // les réserves
  const E=energie(),stock=!['gaz','elec','pac'].includes(M.energie);$('r-bloc').hidden=!stock;
@@ -400,6 +406,7 @@ tous('[data-plan]').forEach(g=>{g.setAttribute('viewBox','0 0 8.1 11.25');g.inne
 const UNE=(()=>{const garde={...M};Object.assign(M,EXEMPLE);const j=JOURS.length-1,av=prog(),ap={...av,c:19,s_d1:6},A=simuler(av),B=simuler(ap),g=S=>Math.round((chaleur(A)-chaleur(S))/7*220*kwhPrix()/5)*5,
  u={A:A[j].T,B:B[j].T,av,ap,rien:inutile(A,j,av),mo:moments('s_'),lever:M.s_lever,g:g(B),c:g(simuler({...av,c:19}))};Object.assign(M,garde);return u})();
 $('s-c').textContent=`≈ ${UNE.c} €`;
+{const x=eco(UNE.c,'granules',EXEMPLE.prix);$('s-co2').textContent=`, soit ${x.quoi} et ${x.co2} kg de CO₂ en moins`}
 $('legende').textContent=`La maison d’exemple, un mercredi de janvier. Avant : ${UNE.av.c} °C, allumage à ${hm(UNE.av.s_d1)}. Après : ${UNE.ap.c} °C, allumage à ${hm(UNE.ap.s_d1)}. Il fait encore ${fr(lire(UNE.B,UNE.lever))}\u00a0°C au lever, et la facture baisse d’environ ${UNE.g} € par an.`;
 $('courbe').setAttribute('aria-label',$('legende').textContent);
 function courbe(){
