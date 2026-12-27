@@ -45,15 +45,22 @@ async function go(){
   const t=$('v-soleil');if(t)t.textContent=leve?'soleil sur la maison':e>0?'soleil derrière les crêtes':'nuit';
   R.shadowMap.needsUpdate=true;
  }
- // les bulles suivent leur point sur la maison, sans se recouvrir
+ // les bulles s'écartent de la maison, reliées à leur point par un trait, sans se recouvrir
+ const NS='http://www.w3.org/2000/svg',traits=boite.querySelector('#traits');
+ for(const t of bulles){t.trait=document.createElementNS(NS,'g');t.trait.innerHTML='<line/><circle r="4.5"/>';t.trait.style.setProperty('--c',t.style.getPropertyValue('--c'));traits.append(t.trait)}
  function placer(){
-  const e=window.etat(),w=boite.clientWidth,h=boite.clientHeight,pris=[],p=new THREE.Vector3();
-  for(const t of bulles){const vis=t.dataset.v.split(' ').includes(e.vue)&&e.app;
+  const e=window.etat(),w=boite.clientWidth,h=boite.clientHeight,hautMin=e.app?84:8,basMax=h-(e.app?e.marge+8:66),pris=[],p=new THREE.Vector3();
+  p.copy(V(4,5,3)).project(cam);const cx=(p.x+1)/2*w,cy=(1-p.y)/2*h,ecart=e.vue==='ext'?Math.min(w,h)*.15:0,L=[];
+  for(const t of bulles){const vis=t.dataset.v.split(' ').includes(e.vue)&&(e.app||t.dataset.ou!=='app');
    p.copy(V(...t.dataset.p.split(',').map(Number))).project(cam);
-   if(!vis||p.z>1){t.style.visibility='hidden';continue}
-   const bw=t.offsetWidth,bh=t.offsetHeight,x=Math.max(6,Math.min(w-bw-6,(p.x+1)/2*w-bw/2));let y=Math.max(6,Math.min(h-bh-e.marge-8,(1-p.y)/2*h-bh-8));
-   for(let n=0;n<6;n++){const c=pris.find(o=>x<o.x+o.w+4&&x+bw+4>o.x&&y<o.y+o.h+4&&y+bh+4>o.y);if(!c)break;y=c.y+c.h+5}
-   pris.push({x,y,w:bw,h:bh});t.style.visibility='visible';t.style.transform=`translate(${x}px,${y}px)`}
+   if(!vis||p.z>1){t.style.visibility='hidden';t.trait.style.display='none';continue}
+   const ax=(p.x+1)/2*w,ay=(1-p.y)/2*h,n=Math.hypot(ax-cx,ay-cy)||1;
+   L.push({t,ax,ay,x:ax+(ax-cx)/n*ecart*1.4,y:ay+(ay-cy)/n*ecart-(ecart?8:42),w:t.offsetWidth,h:t.offsetHeight})}
+  for(const q of L.sort((a,b)=>a.y-b.y)){
+   const x=Math.max(6,Math.min(w-q.w-6,q.x-q.w/2)),libre=y=>!pris.some(o=>x<o.x+o.w+5&&x+q.w+5>o.x&&y<o.y+o.h+5&&y+q.h+5>o.y),borne=y=>Math.max(hautMin,Math.min(basMax-q.h,y)),y0=borne(q.y-q.h/2);
+   let y=y0;for(let d=0;d<h;d+=6){const v=[borne(y0+d),borne(y0-d)].find(libre);if(v!==undefined){y=v;break}}
+   pris.push({x,y,w:q.w,h:q.h});q.t.style.visibility='visible';q.t.style.transform=`translate(${x}px,${y}px)`;
+   const[l,o]=q.t.trait.children;q.t.trait.style.display=q.t.dataset.f==='soleil'?'none':'';l.setAttribute('x1',x+q.w/2);l.setAttribute('y1',y+q.h/2);l.setAttribute('x2',q.ax);l.setAttribute('y2',q.ay);o.setAttribute('cx',q.ax);o.setAttribute('cy',q.ay)}
  }
  function voir(v){
   const[p,t]=VUES[v],ratio=boite.clientWidth/boite.clientHeight||1.5;oc.target.copy(V(...t));cam.position.copy(V(...p));

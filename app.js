@@ -108,8 +108,8 @@ function refaire(){
  $('n-nom').textContent='Semaine de janvier';$('n-sem').textContent=qte;$('n-s').textContent=`≈ ${M.surface} m²`;$('n-app').textContent=e.nom;$('n-kw').textContent=fr(M.kw,M.kw%1?1:0)+' kW';
  $('bilan').innerHTML=`<b>≈ ${fr(cout,0)} € par semaine en janvier</b><span>${qte}, la maison perd ${Math.round(pertes())} W par degré</span>`;
  $('calcul').textContent=`Votre maison perd ${Math.round(pertes())} W par degré d’écart avec dehors. On simule la journée avec vos réglages, puis on compte la température moyenne en moins sur 220 jours de chauffe, à ${fr(kwhPrix()*100)} centimes le kWh de chaleur. Calcul simplifié, à ±20 % sur la maison d’exemple. Il est plus incertain sur une maison décrite sans mesure.`;
- $q('[data-f=poele]').firstChild.textContent=e.court==='poêle'?'Poêle':'Chauffage';
- $q('[data-f=toit] small').textContent={inconnu:'à vérifier',isole:'isolé',non:'pas isolé'}[M.toit];
+ $q('[data-f=poele] b').textContent=e.court==='poêle'?'Poêle':'Chauffage';
+ $q('[data-f=toit] small').textContent={inconnu:'isolation à vérifier',isole:'isolé',non:'pas isolé'}[M.toit];
  try{localStorage.setItem('ma-maison',JSON.stringify(M))}catch{}
 }
 function repondre(k){
@@ -127,7 +127,8 @@ remplir();refaire();
 
 function maj(){
  const T=lire(salon,heure);$('p-salon').textContent=fr(T)+' °C au salon';$('p-reste').textContent=`à ${hm(heure)}, ${fr(Math.round(lire(DEHORS,heure)),0)} °C dehors`;
- $q('[data-f=salon] small').textContent=fr(T)+' °C';$q('[data-f=poele] small').textContent=allume(R,heure)?'allumé':'éteint';
+ $q('[data-f=salon] small').textContent=fr(T)+' °C';const app=APP.includes(page);
+ $q('[data-f=poele] small').textContent=app?(allume(R,heure)?'allumé':'éteint'):`≈ ${$('n-sem').textContent} par semaine`;$q('[data-f=chambre] small').textContent=app?'pas mesurée':'sans soleil l’hiver';
  graphe();conseiller();signal();
 }
 const LIRE='<path d="M6 3.500 16 10 6 16.500Z"/>';
@@ -135,15 +136,22 @@ function stop(){cancelAnimationFrame(joue);joue=0;$('jouer').firstElementChild.i
 $('jouer').onclick=()=>{if(joue)return stop();$('jouer').firstElementChild.innerHTML='<path d="M5 4h3.500v12H5zM11.500 4H15v12h-3.500z"/>';$('jouer').setAttribute('aria-label','Arrêter');const h0=heure>=24?0:heure;let t0;const pas=t=>{t0??=t;const h=h0+(t-t0)/600;heure=Math.min(24,Math.round(h*8)/8);maj();if(h<24)joue=requestAnimationFrame(pas);else stop()};joue=requestAnimationFrame(pas)};
 
 // ---- Toucher la maison : une pièce, le poêle, le toit
+const enApp=()=>APP.includes(page),modifier=()=>enApp()?'<div class="boutons"><a class="bt" href="#reglages">Modifier</a></div>':'';
+// une année en douze barres, avec la valeur la plus haute et la plus basse
+const mois=(titre,v,u,c)=>{const max=Math.max(...v),dit=[v.indexOf(max),v.indexOf(Math.min(...v))];
+ return`<h4>${titre} (${u})</h4><div class="mois" role="img" aria-label="${titre}, de janvier à décembre : ${v.map(x=>fr(x,x%1?1:0)).join(', ')} ${u}">${v.map((x,i)=>`<span title="${fr(x,x%1?1:0)} ${u}"><i style="height:${x/max*62}px;background:${c}">${dit.includes(i)?`<b>${fr(x,x%1?1:0)}</b>`:''}</i>${'JFMAMJJASOND'[i]}</span>`).join('')}</div>`};
 const FICHES={
  salon:()=>['Séjour et cuisine',`<p>Le boîtier est ici. Humidité 52 %, tout va bien.</p><p class="n">Entre ${fr(Math.min(...salon))} et ${fr(Math.max(...salon))} °C sur la journée.</p>`],
- poele:()=>[energie().nom,`<p>${resume()}.</p><p class="n">Déplacez les bords des barres rouges sur la frise pour essayer d’autres horaires.</p><div class="boutons"><a class="bt" href="#reglages">Modifier</a></div>`],
- chambre:()=>['Chambre','<p>Pas de boîtier dans cette pièce : on ne devine pas sa température.</p><div class="boutons"><a class="bt" href="#produit">Ajouter un boîtier</a></div>'],
+ poele:()=>[energie().nom,enApp()?`<p>${resume()}.</p><p class="n">Déplacez les bords des barres rouges sur la frise pour essayer d’autres horaires.</p>${modifier()}`:`<table><tr><td>Semaine de janvier</td><td>≈ ${$('n-sem').textContent}</td></tr><tr><td>Soit</td><td>≈ ${fr(semaine()*kwhPrix(),0)} €</td></tr></table><p class="n">Estimation. Le boîtier dit ensuite quels horaires et quelle température suffisent.</p>`],
+ chambre:()=>['Chambre',`<p>Aucun soleil direct de novembre à janvier : c’est sans doute la pièce la plus froide.</p>${mois('Soleil direct par jour',[0,1.3,2.2,1.2,1.1,.8,1.3,1.3,.9,1.1,0,0],'h','#c0700c')}<p class="n">Seule une mesure dirait sa vraie température.</p>${enApp()?'<div class="boutons"><a class="bt" href="#produit">Ajouter un boîtier</a></div>':''}`],
  autre:()=>['Pièce non mesurée','<p>Le boîtier est dans le séjour. Un deuxième dirait si cette pièce est plus froide.</p>'],
- toit:()=>['Toit',`<p>${{inconnu:'Son isolation est inconnue. Si elle est mince, c’est le premier poste à regarder, avec un conseiller France Rénov’.',isole:'Vous l’avez noté isolé.',non:'Vous l’avez noté pas isolé. C’est le premier poste à regarder, avec un conseiller France Rénov’.'}[M.toit]}</p><p class="n">Toit d’avant 1997 : faire chercher l’amiante avant d’y toucher.</p><div class="boutons"><a class="bt" href="#reglages">Modifier</a></div>`],
- fenetres:()=>['Fenêtres sur rue','<p>5,5 à 7,8 h de soleil par jour : volets ouverts le jour, fermés la nuit.</p><div class="boutons"><a class="bt" href="#reglages">Modifier</a></div>']};
+ soleil:()=>['Soleil et climat',`<table><tr><td>Soleil, montagnes déduites</td><td>≈ 1 600 h par an</td></tr><tr><td>Température moyenne</td><td>≈ 10 °C</td></tr><tr><td>Pluie</td><td>≈ 1 000 mm par an</td></tr></table>${mois('Heures de soleil par mois',[70,85,135,150,175,205,230,205,155,105,65,55],'h','#c0700c')}`],
+ solaire:()=>['Panneaux solaires',`<p>Ce pan du toit, à l’ouest, est le meilleur.</p><table><tr><td>3 kWc, environ 14 m²</td><td>≈ 2 900 kWh/an</td></tr><tr><td>6 kWc, environ 28 m²</td><td>≈ 5 900 kWh/an</td></tr></table>${mois('Soleil direct sur ce pan, par jour',[6.4,7.2,8.1,8.9,9.6,9.7,9.6,9,8.3,7.2,6.4,5.5],'h','#c0700c')}`],
+ toit:()=>['Toit',`<p>${{inconnu:'Son isolation est inconnue. Sans isolation, il laisserait partir plus du tiers de la chaleur : c’est le premier poste à regarder, avec un conseiller France Rénov’.',isole:'Vous l’avez noté isolé.',non:'Vous l’avez noté pas isolé. Il laisse sans doute partir plus du tiers de la chaleur : c’est le premier poste à regarder, avec un conseiller France Rénov’.'}[M.toit]}</p><p class="n">Toit d’avant 1997 : faire chercher l’amiante avant d’y toucher.</p>${modifier()}`],
+ eau:()=>['Eau de pluie',`<table><tr><td>Eau récupérable</td><td>≈ 50 m³ par an</td></tr><tr><td>En moyenne</td><td>≈ 130 L par jour</td></tr><tr><td>Cuve de 1 000 L pleine en</td><td>≈ 7 jours</td></tr></table>${mois('Eau récupérable par mois',[4,3,4,3.5,5,4,4,4.5,4,4.5,5,4],'m³','#2a6f97')}<p class="n">Avec un seul pan du toit relié. Si le toit contient de l’amiante, cette eau ne doit pas servir dans la maison.</p>`],
+ fenetres:()=>['Fenêtres au soleil',`<p>Volets ouverts le jour, fermés la nuit : d’octobre à avril, ces fenêtres apportent environ 900 kWh de chaleur gratuite.</p>${mois('Soleil direct par jour',[6.7,7.8,7.8,7.8,6.8,5.5,6.6,7.8,7.8,7.3,6.7,5.8],'h','#c0700c')}`]};
 window.ouvrirFiche=fiche;
-function fiche(id){const f=FICHES[id]?.();$q('#fiche').hidden=!f;if(f)$q('#corps').innerHTML=`<h3>${f[0]}</h3>${f[1]}`;scene.querySelectorAll('.bulle').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===id))}
+function fiche(id){const f=FICHES[id]?.();scene.classList.toggle('ouverte',!!f);$q('#fiche').hidden=!f;if(f)$q('#corps').innerHTML=`<h3>${f[0]}</h3>${f[1]}`;scene.querySelectorAll('.bulle').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===id))}
 scene.querySelectorAll('.bulle').forEach(b=>b.onclick=()=>fiche(b.getAttribute('aria-pressed')==='true'?null:b.dataset.f));
 $q('#fermer').onclick=()=>fiche(null);
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$q('#fiche').hidden)fiche(null);else if(APP.includes(page)&&page!=='maison')location.hash='maison'});
@@ -158,12 +166,20 @@ tous('[data-dire]').forEach(b=>b.onclick=()=>b.nextElementSibling.textContent=b.
 
 // commande en trois étapes
 let etape=0;
+// photos et plans : montrés depuis la mémoire de la page, jamais envoyés ni enregistrés
+const DEPOT={photos:[],plans:[]},combien=()=>DEPOT.photos.length+DEPOT.plans.length;let apercus=[];
+const resumeFichiers=()=>[['photos','photo'],['plans','plan']].filter(([k])=>DEPOT[k].length).map(([k,n])=>`${DEPOT[k].length} ${n}${DEPOT[k].length>1?'s':''}`).join(', ')||'Aucun pour l’instant';
+function lister(){apercus.forEach(URL.revokeObjectURL);apercus=[];
+ for(const k in DEPOT)$('l-'+k).replaceChildren(...DEPOT[k].map((f,i)=>{const li=document.createElement('li'),nom=document.createElement('span'),x=document.createElement('button');
+  if(f.type.startsWith('image/')){const im=new Image();im.alt='';im.onerror=()=>im.remove();im.src=URL.createObjectURL(f);apercus.push(im.src);li.append(im)}
+  nom.textContent=f.name;x.type='button';x.textContent='✕';x.setAttribute('aria-label','Retirer '+f.name);x.onclick=()=>{DEPOT[k].splice(i,1);lister();montrer()};li.append(nom,x);return li}))}
+for(const k in DEPOT)$('d-'+k).onchange=e=>{DEPOT[k].push(...[...e.target.files].filter(f=>/^image\/|pdf$/.test(f.type)));e.target.value='';lister();montrer()};
 const gratuit=()=>$('o-gratuit').checked;
 tous('[data-offre]').forEach(l=>l.addEventListener('click',()=>{$('o-'+l.dataset.offre).checked=true;etape=0;montrer()}));
-function montrer(){tous('[data-etape]').forEach(f=>f.hidden=+f.dataset.etape!==etape);tous('.avance i').forEach((b,i)=>b.classList.toggle('fait',i<=etape));$('retour').hidden=!etape;$('suite').textContent=etape<2?'Continuer':gratuit()?'Voir ma maison':'Confirmer l’abonnement';
- if(etape===2){$('r-offre').textContent=document.querySelector('[name=offre]:checked').value;$('r-adresse').textContent=$('adresse').value;$('r-lieu').textContent=gratuit()?'Maison':'Livraison';$('r-paie').hidden=$('r-caution').hidden=$('r-mes').hidden=gratuit()}}
+function montrer(){tous('[data-etape]').forEach(f=>f.hidden=+f.dataset.etape!==etape);tous('.avance i').forEach((b,i)=>b.classList.toggle('fait',i<=etape));$('retour').hidden=!etape;$('suite').textContent=etape===2&&!combien()?'Passer cette étape':etape<3?'Continuer':gratuit()?'Voir ma maison':'Confirmer l’abonnement';
+ if(etape===3){$('r-fichiers').textContent=resumeFichiers();$('r-offre').textContent=document.querySelector('[name=offre]:checked').value;$('r-adresse').textContent=$('adresse').value;$('r-lieu').textContent=gratuit()?'Maison':'Livraison';$('r-paie').hidden=$('r-caution').hidden=$('r-mes').hidden=gratuit()}}
 $('retour').onclick=()=>{etape--;montrer()};
-$('f-commande').onsubmit=e=>{e.preventDefault();const champ=etape===1?$('adresse'):etape===2?$('accord'):null;if(champ&&!champ.reportValidity())return;if(etape<2){etape++;montrer();return}const g=gratuit();$('m-pose').hidden=g;$('m-texte').textContent=g?'Dans le vrai service, vous recevriez un lien vers la maquette de votre maison.':'Dans le vrai service, vous recevriez un message de confirmation et le boîtier partirait sous quelques jours.';e.target.reset();etape=0;montrer();location.hash='merci'};
+$('f-commande').onsubmit=e=>{e.preventDefault();const champ=etape===1?$('adresse'):etape===3?$('accord'):null;if(champ&&!champ.reportValidity())return;if(etape<3){etape++;montrer();return}const g=gratuit();$('m-pose').hidden=g;$('m-texte').textContent=g?'Dans le vrai service, vous recevriez un lien vers la maquette de votre maison.':'Dans le vrai service, vous recevriez un message de confirmation et le boîtier partirait sous quelques jours.';e.target.reset();for(const k in DEPOT)DEPOT[k]=[];lister();etape=0;montrer();location.hash='merci'};
 montrer();
 
 // plan de l'étage, mêmes cotes que la maquette 3D
