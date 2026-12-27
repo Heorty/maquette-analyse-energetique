@@ -49,7 +49,7 @@ async function go(){
  const NS='http://www.w3.org/2000/svg',traits=boite.querySelector('#traits');
  for(const t of bulles){t.trait=document.createElementNS(NS,'g');t.trait.innerHTML='<line/><circle r="4.5"/>';t.trait.style.setProperty('--c',t.style.getPropertyValue('--c'));traits.append(t.trait)}
  function placer(){
-  const e=window.etat(),w=boite.clientWidth,h=boite.clientHeight,hautMin=e.app?(w<900?164:vueFaite==='ext'?142:84):8,basMax=h-(e.app?e.marge+8:66),pris=[],p=new THREE.Vector3();
+  const e=window.etat(),w=boite.clientWidth,h=boite.clientHeight,hautMin=e.app?(w<900?6:vueFaite==='ext'?142:84):8,basMax=h-(e.app?(w<900?60:e.marge+8):66),pris=[],p=new THREE.Vector3();
   p.copy(V(4,5,3)).project(cam);const cx=(p.x+1)/2*w,cy=(1-p.y)/2*h,ecart=e.vue==='ext'?Math.min(w,h)*.15:0,L=[];
   for(const t of bulles){const vis=t.dataset.v.split(' ').includes(e.vue)&&(!t.dataset.ou||t.dataset.ou==='hors-etage'&&!(e.app&&e.vue==='etage')||e.app&&(t.dataset.ou==='app'||t.dataset.ou==='avance'&&e.avance));
    p.copy(V(...t.dataset.p.split(',').map(Number))).project(cam);
@@ -58,13 +58,15 @@ async function go(){
    L.push({t,ax,ay,x:ax+(ax-cx)/n*ecart*1.4,y:ay+(ay-cy)/n*ecart-(ecart?8:42),w:t.offsetWidth,h:t.offsetHeight})}
   for(const q of L.sort((a,b)=>a.y-b.y)){
    const x=Math.max(6,Math.min(w-q.w-6,q.x-q.w/2)),libre=y=>!pris.some(o=>x<o.x+o.w+5&&x+q.w+5>o.x&&y<o.y+o.h+5&&y+q.h+5>o.y),borne=y=>Math.max(hautMin,Math.min(basMax-q.h,y)),y0=borne(q.y-q.h/2);
-   let y=y0;for(let d=0;d<h;d+=6){const v=[borne(y0+d),borne(y0-d)].find(libre);if(v!==undefined){y=v;break}}
+   let y=null;for(let d=0;d<h;d+=6){const v=[borne(y0+d),borne(y0-d)].find(libre);if(v!==undefined){y=v;break}}
+   // plus de place : mieux vaut une bulle de moins que deux l'une sur l'autre
+   if(y===null||basMax-hautMin<q.h){q.t.style.visibility='hidden';q.t.trait.style.display='none';continue}
    pris.push({x,y,w:q.w,h:q.h});q.t.style.visibility='visible';q.t.style.transform=`translate(${x}px,${y}px)`;
    const[l,o]=q.t.trait.children;q.t.trait.style.display=q.t.dataset.f==='soleil'?'none':'';l.setAttribute('x1',x+q.w/2);l.setAttribute('y1',y+q.h/2);l.setAttribute('x2',q.ax);l.setAttribute('y2',q.ay);o.setAttribute('cx',q.ax);o.setAttribute('cy',q.ay)}
  }
  function voir(v){
   const[p,t]=VUES[v],ratio=boite.clientWidth/boite.clientHeight||1.5;oc.target.copy(V(...t));cam.position.copy(V(...p));
-  cam.position.sub(oc.target).multiplyScalar((window.etat().app?(v==='ext'?1.2:1.32):v==='ext'?1.05:.95)*(ratio<1.4?Math.min(1.7,1.4/ratio):1)).add(oc.target);oc.update();
+  cam.position.sub(oc.target).multiplyScalar((window.etat().app?(boite.clientWidth<900?(v==='ext'?.85:.9):v==='ext'?1.2:1.32):v==='ext'?1.05:.95)*(ratio<1.4?Math.min(1.7,1.4/ratio):1)).add(oc.target);oc.update();
   const nv=v==='ext'?2:1;sols.visible=nv===1;
   for(const gr in fus){const vis=!((gr==='toi'&&nv<2)||(gr.startsWith('meu')&&nv===2));for(const m of fus[gr])m.visible=vis}
   poele.visible=nv===1;vueFaite=v;R.shadowMap.needsUpdate=true;
@@ -72,12 +74,13 @@ async function go(){
  function maj(){
   const e=window.etat();
   if(e.vue!==vueFaite)voir(e.vue);
+  cv.style.touchAction=e.app?'none':'pan-y'; // sur le site, le doigt doit pouvoir faire défiler la page
   if(!!e.ete!==saisonFaite){saisonFaite=!!e.ete;for(const[G,h,v]of SOLS)G.setAttribute('color',saisonFaite?v:h);bande.material.color.set(saisonFaite?'#6f8a4c':'#d3dade');for(const x of ETE)x.visible=saisonFaite;dernierSoleil=''}
   const k0=e.ete?6.4:0; // l'été, la même échelle de couleur, décalée : jaune à 24 °C, orange à 27
   if(e.heure!==dernierSoleil){dernierSoleil=e.heure;soleil(e.heure)}
   lueur.intensity=e.feu&&e.vue==='etage'?14:0;teinte(sols.userData.salon.material.color,e.salon-k0);
   for(const k of['chambre','bureau']){const c=sols.userData[k].material;c.opacity=e.avance?.72:.55;if(e.avance)teinte(c.color,e[k]-k0);else c.color.set('#8d979c')}
-  cam.setViewOffset(boite.clientWidth,boite.clientHeight,0,e.marge/2-(e.marge?(boite.clientWidth<900?78:38):0),boite.clientWidth,boite.clientHeight);
+  cam.setViewOffset(boite.clientWidth,boite.clientHeight,0,e.marge?e.marge/2-38:0,boite.clientWidth,boite.clientHeight);
   braise.emissive.set(e.feu?'#ff7a1a':'#000000');braise.color.set(e.feu?'#3a1c0c':'#111111');
   wake();
  }

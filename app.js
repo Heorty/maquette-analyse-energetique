@@ -108,11 +108,11 @@ let ETE_AV=simulerEte(false),ETE_ES=simulerEte(true),essaiEte=false,PIE;
 const maxi=S=>Math.max(...S.flatMap(d=>d.T)),climKwh=S=>somme(S.flatMap(d=>d.Q));
 const JJ=()=>ete?JETE:JOURS,AV=()=>ete?ETE_AV:AVANT,ES=()=>ete?(essaiEte?ETE_ES:ETE_AV):ESSAI,PP=()=>ete?PIE:PI,ext=(j,h)=>ete?dehorsEte(j,h):dehors(j,h),teinte=t=>couleur(ete?t-6.4:t),mois_=()=>ete?'juillet':'janvier',essayer=()=>ete?essaiEte:modifie();
 const salon=()=>ES()[jour].T,type=()=>JJ()[jour].t,lever=()=>M[type()+'lever'];
-window.etat=()=>({heure,vue,page,avance,ete:ete&&APP.includes(page),app:APP.includes(page),salon:lire(salon(),heure),chambre:lire(PP()[1][jour],heure),bureau:lire(PP()[2][jour],heure),feu:!ete&&allume(R,heure,type()),marge:APP.includes(page)?$('bas').offsetHeight+16:0});
+window.etat=()=>({heure,vue,page,avance,ete:ete&&APP.includes(page),app:APP.includes(page),salon:lire(salon(),heure),chambre:lire(PP()[1][jour],heure),bureau:lire(PP()[2][jour],heure),feu:!ete&&allume(R,heure,type()),marge:APP.includes(page)&&!petit.matches?$('bas').offsetHeight+16:0});
 const signal=()=>dispatchEvent(new Event('maj'));
 
 // ---- L'historique : en haut la température mesurée, en bas la consommation estimée. En Avancé, tout ce qui a une poignée se déplace.
-const G=46,D=12,HT=26,BT=100,HC=114,BC=148,X=h=>G+h/24*($('frise').clientWidth-G-D);
+const G=46,D=12,HT=26,X=h=>G+h/24*($('frise').clientWidth-G-D);
 const POIGNEES={heure:{nom:'Heure affichée'},d1:{nom:'Allumage du matin'},f1:{nom:'Arrêt du matin'},d2:{nom:'Allumage du soir'},f2:{nom:'Arrêt du soir'}};
 const val=k=>k==='heure'?heure:R[type()+k];
 const bornes=k=>({heure:[0,24],d1:[2,val('f1')-1],f1:[val('d1')+1,val('d2')-1],d2:[val('f1')+1,val('f2')-1],f2:[val('d2')+1,24]})[k];
@@ -132,7 +132,10 @@ const HACHURES='<pattern id="ID" width="6" height="6" patternUnits="userSpaceOnU
 const MOTS={la:'Vous êtes là',nuit:'Nuit',vide:'Absents'};
 // les moments de la journée, de 0 à 24 h
 const moments=t=>{const P=presence(t),L=[];let x=0;P.forEach(([a,b],i)=>{if(a>x)L.push([i?'vide':'nuit',x,a]);L.push(['la',a,b]);x=b});if(x<24)L.push(['nuit',x,24]);return L};
+// sur téléphone le graphique est plus bas, pour laisser voir la maison
+let BT=100,HC=114,BC=148;
 function graphe(){
+ [BT,HC,BC]=matchMedia('(max-width:900px)').matches?[72,82,112]:[100,114,148];
  const W=$('frise').clientWidth;if(!W)return;
  const jours=plage==='jour'?[jour]:JJ().map((_,j)=>j),n=jours.length,px=(j,h)=>X((jours.indexOf(j)+h/24)*24/n),tous_=jours.flatMap(j=>[...ES()[j].T,...AV()[j].T,...(ete?[ext(j,5),ext(j,16)]:[])]);
  const bas=Math.min(15,Math.floor(Math.min(...tous_))),haut=Math.max(21.5,Math.ceil(Math.max(...tous_))+.5),y=t=>BT-(t-bas)/(haut-bas)*(BT-HT),mod=essayer(),vise=ete?M.ce:R.c;
@@ -158,13 +161,13 @@ function graphe(){
  s+=`<line x1="${X(0)}" x2="${X(24)}" y1="${BC}" y2="${BC}" stroke="var(--doux)"/><text x="${G-6}" y="${(HC+BC)/2+4}" text-anchor="end">${energie().u}</text>`;
  B.forEach(([a,b,v],i)=>{if(v>.001)s+=`<rect x="${X(a)+1}" y="${BC-hb(v)}" width="${X(b)-X(a)-2}" height="${hb(v)}" rx="2" fill="var(--volet)"/>`;
   if(mod&&B0[i][2]>.001)s+=`<rect x="${X(a)+1}" y="${BC-hb(B0[i][2])}" width="${X(b)-X(a)-2}" height="${hb(B0[i][2])}" rx="2" fill="none" stroke="var(--encre)" stroke-dasharray="3 3"/>`;
-  if(n>1)s+=`<text x="${(X(a)+X(b))/2}" y="${BC-Math.max(hb(v),hb(B0[i][2]))-4}" text-anchor="middle" class="fort">${fr(v,energie().d??(v<10?1:0))}</text><text x="${(X(a)+X(b))/2}" y="166" text-anchor="middle">${W<500?JJ()[i].court.replace(/ .*/,''):JJ()[i].court}</text>`});
+  if(n>1)s+=`<text x="${(X(a)+X(b))/2}" y="${BC-Math.max(hb(v),hb(B0[i][2]))-4}" text-anchor="middle" class="fort">${fr(v,energie().d??(v<10?1:0))}</text><text x="${(X(a)+X(b))/2}" y="${BC+18}" text-anchor="middle">${W<500?JJ()[i].court.replace(/ .*/,''):JJ()[i].court}</text>`});
  }else{ // l'été : ce qu'on fait des volets et des fenêtres, et la climatisation s'il y en a une
   const larg=(P,j,yy,coul,mot)=>{for(const[a,b]of P){const x=px(j,a),w=px(j,b)-x;s+=`<rect x="${x}" y="${yy}" width="${w}" height="14" rx="4" fill="${coul}"/>`;if(w>mot.length*7.5)s+=`<text x="${x+w/2}" y="${yy+11}" text-anchor="middle" class="sur">${mot}</text>`}};
   for(const j of jours){larg(plages(ES()[j].F),j,HC,'var(--volet)','volets fermés');larg(plages(ES()[j].O),j,HC+17,'var(--froid)','fenêtres ouvertes');
-   if(n>1)s+=`<text x="${px(j,12)}" y="166" text-anchor="middle">${W<500?JJ()[j].court.replace(/ .*/,''):JJ()[j].court}</text>`}
+   if(n>1)s+=`<text x="${px(j,12)}" y="${BC+18}" text-anchor="middle">${W<500?JJ()[j].court.replace(/ .*/,''):JJ()[j].court}</text>`}
   s+=`<line x1="${X(0)}" x2="${X(24)}" y1="${BC}" y2="${BC}" stroke="var(--doux)"/>`}
- if(n===1)for(let t=0;t<=24;t+=W<500?6:3)s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${BC}" y2="${BC+4}" stroke="var(--doux)"/><text x="${X(t)}" y="166" text-anchor="${t===24?'end':'middle'}">${t} h</text>`;
+ if(n===1)for(let t=0;t<=24;t+=W<500?6:3)s+=`<line x1="${X(t)}" x2="${X(t)}" y1="${BC}" y2="${BC+4}" stroke="var(--doux)"/><text x="${X(t)}" y="${BC+18}" text-anchor="${t===24?'end':'middle'}">${t} h</text>`;
  else for(let j=1;j<7;j++)s+=`<line x1="${X(j*24/7)}" x2="${X(j*24/7)}" y1="${HT}" y2="${BC}" stroke="var(--carte)" stroke-width="2"/>`;
  if(n===1)s+=`<line x1="${X(heure)}" x2="${X(heure)}" y1="${HT-4}" y2="${BC}" stroke="var(--encre)" stroke-width="2"/>`;
  $('graphe').innerHTML=s;
@@ -294,7 +297,7 @@ function fidele(){
  // la consigne de la semaine
  const P=PREVU[ete?'ete':'hiver'],A=P.map(p=>ete?fraicheur(p):allumage(p)),pire=P.reduce((x,p,i)=>(ete?p[2]>P[x][2]:p[1]<P[x][1])?i:x,0);
  const phrase=ete?`${majus(jourSeul(P[pire][0]))}, ${P[pire][2]} °C : fermez tout à ${hm(A[pire][0]??9)}, ouvrez à ${hm(A[pire][1])}`:A[pire]===null?`${majus(jourSeul(P[pire][0]))}, grand froid : laissez chauffer la nuit`:`${majus(jourSeul(P[pire][0]))}, grand froid : allumez à ${hm(A[pire])}`;
- $('p-consigne').textContent=ete?`${majus(jourSeul(P[pire][0]))}, ${P[pire][2]} °C : fermez dès ${hm(A[pire][0]??9)}`:phrase;$('w-titre').textContent=phrase+'.';
+ $('p-consigne').textContent=ete?`${majus(jourSeul(P[pire][0]))}, ${P[pire][2]} °C : fermez dès ${hm(A[pire][0]??9)}`:phrase;$('w-titre').textContent=phrase+'.';$('b-consigne').textContent=$('p-consigne').textContent;
  $('w-jours').innerHTML=P.map((p,i)=>`<tr class="${i===pire?'fort':''}"><td><svg viewBox="0 0 24 24" aria-hidden="true">${CIEL[p[3]]}</svg></td><td>${majus(p[0])}<small>${p[1]}° à ${p[2]}°</small></td><td>${ete?(A[i]?`fermer à ${hm(A[i][0]??9)}<small>ouvrir à ${hm(A[i][1])}</small>`:'rien à faire<small>il fait bon</small>'):A[i]===null?'toute la nuit':`allumer à ${hm(A[i])}<small>pour ${M.c}° à ${hm(M[p[4]+'lever'])}</small>`}</td></tr>`).join('');
  $('w-note').textContent=ete?'Fermer : volets et fenêtres, côté soleil d’abord. Ouvrir : dès qu’il fait plus frais dehors. Prévisions inventées pour la démonstration.':'L’heure la plus tardive qui suffit, d’après l’inertie de votre maison. Prévisions inventées pour la démonstration.';
  // les alertes : tout va bien, et ce qu'on surveille
@@ -365,7 +368,7 @@ const FICHES={
  eau:()=>['Eau de pluie',`<table><tr><td>Eau récupérable</td><td>≈ 50 m³ par an</td></tr><tr><td>En moyenne</td><td>≈ 130 L par jour</td></tr><tr><td>Cuve de 1 000 L pleine en</td><td>≈ 7 jours</td></tr></table>${mois('Eau récupérable par mois',[4,3,4,3.5,5,4,4,4.5,4,4.5,5,4],'m³','#2a6f97')}<p class="n">Avec un seul pan du toit relié. Si le toit contient de l’amiante, cette eau ne doit pas servir dans la maison.</p>`],
  fenetres:()=>['Fenêtres au soleil',`<p>${enApp()&&ete?'L’été, volets fermés dès le matin de ce côté, ouverts la nuit. ':''}Volets ouverts le jour, fermés la nuit : d’octobre à avril, ces fenêtres apportent environ 900 kWh de chaleur gratuite.</p>${mois('Soleil direct par jour',[6.7,7.8,7.8,7.8,6.8,5.5,6.6,7.8,7.8,7.3,6.7,5.8],'h','#c0700c')}`]};
 window.ouvrirFiche=fiche;
-function fiche(id){const f=FICHES[id]?.();scene.classList.toggle('ouverte',!!f);$q('#fiche').hidden=!f;if(f)$q('#corps').innerHTML=`<h3>${f[0]}</h3>${f[1]}`;scene.querySelectorAll('.bulle').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===id))}
+function fiche(id){const f=FICHES[id]?.();scene.classList.toggle('ouverte',!!f);$('app').classList.toggle('avec-fiche',!!f);$q('#fiche').hidden=!f;if(f)$q('#corps').innerHTML=`<h3>${f[0]}</h3>${f[1]}`;scene.querySelectorAll('.bulle').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===id))}
 scene.querySelectorAll('.bulle').forEach(b=>b.onclick=()=>fiche(b.getAttribute('aria-pressed')==='true'?null:b.dataset.f));
 $q('#fermer').onclick=()=>fiche(null);
 addEventListener('keydown',e=>{if(e.key!=='Escape')return;if(!$q('#fiche').hidden)fiche(null);else if(APP.includes(page)&&page!=='maison')location.hash='maison'});
@@ -431,6 +434,22 @@ function courbe(){
  for(const[a,b]of[[UNE.ap.s_d1,UNE.ap.s_f1],[UNE.ap.s_d2,UNE.ap.s_f2]])o+=`<rect x="${x(a)}" y="${bas+10}" width="${x(b)-x(a)}" height="8" rx="4" fill="#e0686a"/>`;
  s.innerHTML=o}
 
+// ---- Sur téléphone, le panneau du bas se glisse au doigt : réduit (une ligne), moyen (le graphique), haut (tout)
+const petit=matchMedia('(max-width:900px)'),ETATS=['reduit','moyen','haut'];
+let feuille=innerHeight<700&&innerHeight>innerWidth?'reduit':'moyen';
+function poserFeuille(e){feuille=e;$('app').dataset.feuille=e;$('b-plus').textContent=e==='reduit'?'Afficher le graphique':'Plus de détails';$('b-plus').hidden=e==='haut';$('b-moins').hidden=e==='reduit';
+ $('b-consigne').textContent=FIDELITE.semaine&&$('p-consigne')?$('p-consigne').textContent:'Voir le graphique de la journée';maj()}
+const cran=s=>poserFeuille(ETATS[Math.max(0,Math.min(2,ETATS.indexOf(feuille)+s))]);
+$('b-plus').onclick=()=>cran(1);$('b-moins').onclick=()=>poserFeuille('reduit');
+// glisser vers le haut ou le bas : on suit le doigt, puis on se cale sur un cran
+function glisser(zone,cible,fin){let y0=null,dy=0;
+ zone.addEventListener('pointerdown',e=>{if(!petit.matches||e.target.closest('button,a'))return;y0=e.clientY;dy=0;zone.setPointerCapture(e.pointerId)});
+ zone.addEventListener('pointermove',e=>{if(y0===null)return;dy=e.clientY-y0;cible.style.transform=`translateY(${Math.max(-24,dy)}px)`});
+ const lacher=()=>{if(y0===null)return;y0=null;cible.style.transform='';if(Math.abs(dy)>30)fin(dy<0?1:-1,Math.abs(dy))};
+ zone.addEventListener('pointerup',lacher);zone.addEventListener('pointercancel',lacher)}
+glisser($('prise'),$('bas'),(s,d)=>s<0&&d>170?poserFeuille('reduit'):cran(s));
+glisser($('titre'),$('bas'),cran);
+glisser($('poignee-page'),$('panneau'),s=>{if(s<0)location.hash='maison';else $('panneau').classList.add('plein')});
 // ---- Pages
 function aller(){
  const h=location.hash.slice(1),avant=APP.includes(page);page=document.querySelector(`[data-page="${CSS.escape(h)}"]`)||h==='maison'?h:'accueil';
@@ -438,10 +457,10 @@ function aller(){
  document.body.classList.toggle('app',app);$('app').hidden=!app;
  tous('[data-page]').forEach(p=>p.hidden=p.dataset.page!==page);
  tous('header nav a').forEach(a=>a.getAttribute('href')==='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
- $('panneau').hidden=page==='maison';$('panneau').scrollTop=0;
+ $('panneau').hidden=page==='maison';$('panneau').scrollTop=0;$('panneau').classList.remove('plein');
  if(app)$('slot-app').append(scene);else if(page==='accueil')$('slot-accueil').append(scene);
  if(AVANCEES.includes(page)&&!avance)changer(true);if(HIVERNALES.includes(page)&&ete)saison(false);
  if(!app){stop();plage='jour';jour=JOURS.length-1;heure=14;vue='ext'}else if(!avant){heure=ete?17:lever();vue='etage'}
  voir(vue);maj();if(!app)scrollTo(0,0);if(page==='accueil')courbe();
 }
-changer(false);saison(false);addEventListener('hashchange',aller);addEventListener('resize',()=>{maj();if(page==='accueil')courbe()});aller();
+changer(false);saison(false);poserFeuille(feuille);addEventListener('hashchange',aller);addEventListener('resize',()=>{maj();if(page==='accueil')courbe()});aller();

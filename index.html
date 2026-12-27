@@ -193,6 +193,8 @@
  <div id="alerte" role="alert" hidden><p id="alerte-t"></p><small>Exemple d’alerte. C’est une aide, pas un système de sécurité.</small><button id="alerte-x" aria-label="Fermer l’alerte">✕</button></div>
 
  <div id="bas">
+  <div id="prise"><i aria-hidden="true"></i><button id="b-plus" type="button"></button><button id="b-moins" type="button">Réduire</button></div>
+  <a id="b-consigne" href="#semaine"></a>
   <div id="titre"><button id="j-prec" aria-label="Jour précédent">‹</button><p><b id="j-genre"></b> <span id="j-nom"></span><small id="j-total"></small></p><button id="j-suiv" aria-label="Jour suivant">›</button><div class="segment" id="j-vue" role="group" aria-label="Durée affichée"><button data-plage="jour">Jour</button><button data-plage="semaine">7 jours</button></div></div>
   <div id="ligne">
    <button id="jouer" aria-label="Rejouer la journée"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3.500 16 10 6 16.500Z"/></svg></button>
@@ -204,6 +206,7 @@
  </div>
 
  <aside id="panneau" hidden>
+  <div id="poignee-page"><i aria-hidden="true"></i></div>
   <a class="bt fermer" href="#maison" aria-label="Fermer">✕</a>
   <div class="page" data-page="menu" hidden><h1>Maison d’exemple</h1><p class="n">Démonstration, mesures inventées.</p>
    <p class="n" style="margin:14px 0 6px">Abonnement montré</p><div class="segment formule" role="group" aria-label="Abonnement montré dans la démonstration"><button data-formule="essentiel">Essentiel</button><button data-formule="avance">Avancé</button></div>
