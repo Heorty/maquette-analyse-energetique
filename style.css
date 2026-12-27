@@ -1,4 +1,4 @@
-/* La maison en clair : les couleurs viennent de la maison (volets rouges, ardoise, neige). */
+/* Maison Marmotte : les couleurs viennent de la maison (volets rouges, ardoise, neige). */
 :root{color-scheme:light;--la:#dbeccd;--fond:#f3f6f7;--carte:#fff;--encre:#1c2a31;--doux:#55666e;--trait:#d5dee2;--volet:#a92f31;--sur-volet:#fff;--froid:#2a6f97;--pre:#3f6d22;--pre-fond:#e8f1df;--feu:#fbe9d8;
 --titre:"Bricolage Grotesque",system-ui,sans-serif;--texte:"Atkinson Hyperlegible",system-ui,sans-serif}
 @media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--la:#2c4428;--fond:#121a1f;--carte:#1a252b;--encre:#e7eef0;--doux:#a3b3ba;--trait:#304048;--volet:#e0686a;--sur-volet:#1b0b0b;--froid:#4f9fca;--pre:#9cc877;--pre-fond:#213021;--feu:#3a2a1e}}

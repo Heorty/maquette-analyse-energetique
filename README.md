@@ -1,4 +1,4 @@
-# La maison en clair
+# Maison Marmotte
 
 Maquette de démonstration d'un site qui aide à comprendre et à régler son chauffage.
 
