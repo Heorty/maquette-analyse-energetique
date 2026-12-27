@@ -107,7 +107,7 @@ window.etat=()=>({heure,vue,page,avance,ete:ete&&APP.includes(page),app:APP.incl
 const signal=()=>dispatchEvent(new Event('maj'));
 
 // ---- L'historique : en haut la température mesurée, en bas la consommation estimée. En Avancé, tout ce qui a une poignée se déplace.
-const G=36,D=12,HT=26,BT=100,HC=114,BC=148,X=h=>G+h/24*($('frise').clientWidth-G-D);
+const G=46,D=12,HT=26,BT=100,HC=114,BC=148,X=h=>G+h/24*($('frise').clientWidth-G-D);
 const POIGNEES={heure:{nom:'Heure affichée'},d1:{nom:'Allumage du matin'},f1:{nom:'Arrêt du matin'},d2:{nom:'Allumage du soir'},f2:{nom:'Arrêt du soir'}};
 const val=k=>k==='heure'?heure:R[type()+k];
 const bornes=k=>({heure:[0,24],d1:[2,val('f1')-1],f1:[val('d1')+1,val('d2')-1],d2:[val('f1')+1,val('f2')-1],f2:[val('d2')+1,24]})[k];
@@ -140,9 +140,9 @@ function graphe(){
   if(n===1){const long=q==='la'?ete?`${MOTS.la}, ${vise}° au plus`:`${MOTS.la}, ${vise}° voulus`:MOTS[q],mot=w>long.length*7.2?long:w>MOTS[q].length*7?MOTS[q]:q==='la'&&w>20?'Là':'';s+=`<text x="${x+w/2}" y="17" text-anchor="middle" class="${q==='la'?'la':''}">${mot}</text>`}}
  // 2. la température
  const trop=j=>ete?plages(Array.from({length:96},(_,k)=>moment(JJ()[j].t,k/4)==='la'&&ES()[j].T[k]>vise+.1)):inutile(ES(),j,R);
- s+=`<path d="${ligne(ES())}L${X(24)} ${BT}L${X(0)} ${BT}Z" fill="url(#chaud)"/>`;
+ s+=`<path d="${ligne(ES())}L${X(24)} ${BT}L${X(0)} ${BT}Z" fill="url(#chaud)" opacity=".5"/><path d="${ligne(ES())}" fill="none" stroke="#c9501f" stroke-width="3" stroke-linejoin="round"/>`;
  for(const j of jours)for(const[a,b]of trop(j))s+=`<path d="M${px(j,a)} ${BT}${ES()[j].T.slice(a*4,b*4+1).map((v,i)=>`L${px(j,a+i/4)} ${y(v)}`).join('')}L${px(j,b)} ${BT}Z" fill="url(#rien)"/>`;
- for(const t of ete?[20,25,30]:[16,18,20])s+=`<line x1="${X(0)}" x2="${X(24)}" y1="${y(t)}" y2="${y(t)}" stroke="var(--encre)" opacity=".16"/><text x="${G-6}" y="${y(t)+4}" text-anchor="end">${t}°</text>`;
+ for(const t of ete?[20,25,30]:[16,18,20])s+=`<line x1="${X(0)}" x2="${X(24)}" y1="${y(t)}" y2="${y(t)}" stroke="var(--encre)" opacity=".16"/><text x="${G-6}" y="${y(t)+4}" text-anchor="end">${t} °C</text>`;
  for(const j of jours)for(const[q,a,b]of moments(JJ()[j].t))if(q==='la')s+=`<line x1="${px(j,a)}" x2="${px(j,b)}" y1="${y(vise)}" y2="${y(vise)}" stroke="var(--pre)" stroke-width="3"/>`;
  if(ete)s+=`<path d="${jours.map(j=>Array.from({length:49},(_,i)=>(i||j!==jours[0]?'L':'M')+px(j,i/2).toFixed(1)+' '+y(ext(j,i/2)).toFixed(1)).join('')).join('')}" fill="none" stroke="var(--froid)" stroke-width="2"/>`;
  if(mod)s+=`<path d="${ligne(AV())}" fill="none" stroke="var(--encre)" stroke-width="2" stroke-dasharray="3 4"/>`;
@@ -404,20 +404,24 @@ $('legende').textContent=`La maison d’exemple, un mercredi de janvier. Avant :
 $('courbe').setAttribute('aria-label',$('legende').textContent);
 function courbe(){
  const s=$('courbe'),W=s.clientWidth,H=s.clientHeight;if(!W)return;
- const large=W>700,h0=large?0:4,x=h=>(h-h0)/(24-h0)*W,bas=H-46,y=t=>78+(20.1-t)/3.6*(bas-104),L=t=>t.map((v,i)=>(i?'L':'M')+x(i/4).toFixed(1)+' '+y(v).toFixed(1)).join('');
- const mot=(h,t,s,k='',a='middle')=>`<text x="${x(h)}" y="${t}" text-anchor="${a}" class="${k}">${s}</text>`;
- const arrets=Array.from({length:25},(_,i)=>{const h=h0+i/24*(24-h0);return`<stop offset="${i/24}" stop-color="${couleur(lire(UNE.B,h)+.6)}"/>`}).join('');
- let o=`<defs><linearGradient id="une-g" gradientUnits="userSpaceOnUse" x1="0" x2="${W}" y1="0" y2="0">${arrets}</linearGradient>${HACHURES.replace('ID','une-rien').replace('COUL','#fff')}</defs>`;
- for(const[q,a,b]of UNE.mo){const w=x(b)-x(Math.max(a,h0)),m=(Math.max(a,h0)+b)/2;
-  if(q==='la')o+=`<rect x="${x(a)}" y="0" width="${w}" height="${bas}" fill="#9cc877" opacity=".3"/><rect x="${x(a)}" y="0" width="${w}" height="5" fill="#9cc877"/>`;
-  const t=q==='la'?(w>130?'Vous êtes là':'Là'):q==='vide'?(w>130?'Maison vide':'Absents'):(w>110?'Vous dormez':w>40?'Nuit':'');o+=mot(m,30,t,q==='la'?'':'pale');if(q==='la'&&w>60)o+=mot(m,51,w>130?'on veut 19\u00a0°C':'19\u00a0°C','vert')}
- o+=`<path d="${L(UNE.A)}L${x(24)} ${bas}L${x(0)} ${bas}Z" fill="#fff" opacity=".13"/>`;
- for(const[a,b]of UNE.rien)o+=`<rect x="${x(a)}" y="${y(20)}" width="${x(b)-x(a)}" height="${bas-y(20)}" fill="url(#une-rien)" opacity=".75"/>`;
- o+=`<path d="${L(UNE.B)}L${x(24)} ${bas}L${x(0)} ${bas}Z" fill="url(#une-g)"/><path d="${L(UNE.A)}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>`;
- const yl=y(lire(UNE.B,UNE.lever));o+=`<line x1="${x(UNE.lever)}" x2="${x(UNE.lever)}" y1="${yl}" y2="${bas}" stroke="#18262d" stroke-width="2"/><circle cx="${x(UNE.lever)}" cy="${yl}" r="7" fill="#fff" stroke="#18262d" stroke-width="3"/>`+mot(UNE.lever+.25,bas-14,'Lever, '+fr(lire(UNE.B,UNE.lever))+'\u00a0°C','noir','start');
- o+=`<rect x="0" y="${bas}" width="${W}" height="46" fill="#18262d"/>`;
- for(const[a,b]of[[UNE.ap.s_d1,UNE.ap.s_f1],[UNE.ap.s_d2,UNE.ap.s_f2]])o+=`<rect x="${x(a)}" y="${bas+4}" width="${x(b)-x(a)}" height="8" rx="4" fill="#e0686a"/>`;
- for(const h of large?[3,6,9,12,15,18,21]:[6,9,12,15,18,21])o+=mot(h,bas+34,h+' h');
+ const large=W>700,h0=large?0:4,g=large?64:54,d=large?14:8,x=h=>g+(h-h0)/(24-h0)*(W-g-d),haut=62,bas=H-54,y=t=>bas-(t-16)/4.5*(bas-haut),L=t=>t.map((v,i)=>[i/4,v]).filter(p=>p[0]>=h0).map((p,i)=>(i?'L':'M')+x(p[0]).toFixed(1)+' '+y(p[1]).toFixed(1)).join('');
+ const mot=(X,Y,t,k='',c='middle')=>`<text x="${X}" y="${Y}" text-anchor="${c}" class="${k}">${t}</text>`;
+ let o=`<defs>${HACHURES.replace('ID','une-rien').replace('COUL','#fff')}</defs>`;
+ // quand on veut avoir chaud
+ for(const[q,a,b]of UNE.mo){const w=x(b)-x(Math.max(a,h0)),m=x((Math.max(a,h0)+b)/2);
+  if(q==='la')o+=`<rect x="${x(a)}" y="0" width="${w}" height="${bas}" fill="#9cc877" opacity=".2"/>`;
+  const t=q==='la'?(w>110?'Vous êtes là':'Là'):q==='vide'?(w>130?'Maison vide':'Absents'):(w>110?'Vous dormez':w>40?'Nuit':'');o+=mot(m,22,t,q==='la'?'':'pale');if(q==='la'&&w>100)o+=mot(m,43,'on veut 19 °C','vert')}
+ // l'échelle, en degrés à gauche et en heures en bas
+ for(let t=16;t<=20;t++)o+=`<line x1="${g}" x2="${W-d}" y1="${y(t)}" y2="${y(t)}" stroke="#fff" opacity="${t===16?.7:.2}"/>`+mot(g-10,y(t)+5,t+' °C','','end');
+ for(const h of large?[0,3,6,9,12,15,18,21,24]:[6,10,14,18,22])o+=`<line x1="${x(h)}" x2="${x(h)}" y1="${bas}" y2="${bas+6}" stroke="#fff" opacity=".7"/>`+mot(x(h),H-8,h+' h','',h===24?'end':'middle');
+ for(const[a,b]of UNE.rien)o+=`<path d="M${x(a)} ${y(lire(UNE.B,a))}L${x(a)} ${y(lire(UNE.A,a))}L${x(b)} ${y(lire(UNE.A,b))}L${x(b)} ${y(lire(UNE.B,b))}Z" fill="url(#une-rien)" opacity=".7"/>`;
+ // les deux courbes, nommées sur place
+ o+=`<path d="${L(UNE.A)}" fill="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="7 6"/><path d="${L(UNE.B)}" fill="none" stroke="#f0925a" stroke-width="5" stroke-linejoin="round"/>`;
+ const v=(h,S,k,t,dy,c)=>mot(x(h),y(lire(S,h))+dy,t,k,c),deg=(S,h)=>fr(lire(S,h),0)+' °C';
+ o+=v(large?12.6:12,UNE.A,'',large?'Avant, réglé sur 20 °C':'Avant',-10,'start')+v(large?14.5:14.5,UNE.B,'apres',large?'Après, réglé sur 19 °C':'Après',26,'end');
+ o+=v(20.5,UNE.A,'',deg(UNE.A,20.5),-10)+v(20.5,UNE.B,'apres',deg(UNE.B,20.5),26);
+ const X=x(UNE.lever),Y=y(lire(UNE.B,UNE.lever));o+=`<circle cx="${X}" cy="${Y}" r="7" fill="#fff" stroke="#18262d" stroke-width="3"/>`+(!large?'':mot(X+13,Y+30,fr(lire(UNE.B,UNE.lever))+' °C','apres','start')+mot(X+13,Y+50,'au lever','pale','start'));
+ for(const[a,b]of[[UNE.ap.s_d1,UNE.ap.s_f1],[UNE.ap.s_d2,UNE.ap.s_f2]])o+=`<rect x="${x(a)}" y="${bas+10}" width="${x(b)-x(a)}" height="8" rx="4" fill="#e0686a"/>`;
  s.innerHTML=o}
 
 // ---- Pages
