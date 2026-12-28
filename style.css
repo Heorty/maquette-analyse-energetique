@@ -212,3 +212,24 @@ nav a.bt[aria-current=page]{color:var(--fond)}
 
 @media(max-width:540px){#f-commande .champs{grid-template-columns:1fr}}
 @media(max-width:900px){.offres.trois-offres{grid-template-columns:1fr}}
+
+/* accueils à comparer : à retirer quand le choix est fait */
+.choix-accueil{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px;padding:8px 12px;background:var(--pre-fond);font:700 15px/1.2 var(--titre)}
+.choix-accueil a{padding:10px 12px;border-radius:10px;text-decoration:none;color:var(--encre);background:var(--carte);border:1px solid var(--trait)}
+[data-page=accueil] .choix-accueil a[href="#accueil"],[data-page=accueil-b] .choix-accueil a[href="#accueil-b"],[data-page=accueil-c] .choix-accueil a[href="#accueil-c"]{background:var(--encre);color:var(--fond)}
+[data-page^=accueil-]>section.l{padding-top:64px}[data-page^=accueil-] h2{font-size:clamp(27px,3.2vw,38px)}
+[data-page^=accueil-] h1{font-size:clamp(34px,4.6vw,58px);line-height:1.05}
+section.l.b-une{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center;padding-top:48px}
+.b-une p{font-size:19px;margin-top:16px}.b-une .boutons{margin-top:20px}.b-une .n{font-size:15px;margin-top:10px}
+.b-scene{background:var(--trait);border-radius:24px;padding:24px;display:flex;flex-direction:column;gap:12px}
+.b-scene .objet{display:block;width:min(190px,55%);height:auto;margin:0 auto}
+.b-mot{background:var(--carte);border-radius:18px 18px 18px 4px;padding:12px 16px}.b-mot.oui{border-left:5px solid var(--pre)}.b-mot small{color:var(--doux);font-size:14px}.b-scene .b-mot p{margin:2px 0 0;font-size:18px}.b-scene .n{margin:0;font-size:13px;color:var(--encre)}
+.b-gestes{grid-template-columns:repeat(3,1fr)}
+.carte .gros{font:700 clamp(32px,4vw,46px)/1.1 var(--titre);margin:8px 0}.carte .gros small{font-size:18px}.vertc{color:var(--pre)}
+.c-une{background:#18262d;color:#fff;padding:48px 0}.c-une>.l{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:center}.c-une>.l>div:first-child>p{font-size:19px;margin-top:16px}
+.c-calc{background:var(--carte);color:var(--encre);border-radius:22px;padding:22px 24px;display:flex;flex-direction:column;gap:8px}
+.c-calc label{font-weight:700}.c-calc select{min-height:44px;font:inherit;border-radius:10px;border:1px solid var(--trait);background:var(--fond);color:var(--encre);padding:0 10px}.c-calc input[type=range]{width:100%;min-height:44px;accent-color:var(--volet)}
+.c-gain{font:700 clamp(32px,4vw,46px)/1.1 var(--titre);color:var(--pre);margin-top:8px}.c-avis{margin-top:8px;padding-top:8px;border-top:1px solid var(--trait);min-height:3em}
+#slot-c{height:clamp(300px,50vh,460px);border-radius:20px;position:relative;overflow:hidden}
+.c-causes div{border-top:5px solid var(--volet);padding-top:12px}
+@media(max-width:900px){section.l.b-une,.c-une>.l{grid-template-columns:1fr;gap:24px}.b-gestes{grid-template-columns:1fr}.c-une{padding:28px 0}}

@@ -434,6 +434,17 @@ function courbe(){
  for(const[a,b]of[[UNE.ap.s_d1,UNE.ap.s_f1],[UNE.ap.s_d2,UNE.ap.s_f2]])o+=`<rect x="${x(a)}" y="${bas+10}" width="${x(b)-x(a)}" height="8" rx="4" fill="#e0686a"/>`;
  s.innerHTML=o}
 
+// ---- Accueils à comparer : l'exemple chiffré (B) et l'estimation selon la dépense (C)
+tous('[data-une]').forEach(e=>e.textContent=`${UNE[e.dataset.une]} €`);
+function estimer(){
+ const k=$('c-energie').value,f=+$('c-facture').value,cinq=x=>Math.round(x/5)*5,bas=cinq(f*.07),haut=cinq(f*.15),abo=OFFRES.essentiel.prix*12,
+ A=eco(bas,k,ENERGIES[k].prix),B=eco(haut,k,ENERGIES[k].prix);
+ $('c-somme').textContent=`${f} €`;$('c-gain').textContent=`${bas} à ${haut} € par an`;
+ $('c-quoi').textContent=`Soit ${A.co2} à ${B.co2} kg de CO₂ en moins.`;
+ $('c-avis').textContent=bas>=abo?`Le suivi Essentiel coûte ${abo} € par an.`:haut>abo?`Le suivi Essentiel coûte ${abo} € par an : selon votre maison, il peut ne pas être rentable.`:`Le suivi Essentiel coûte ${abo} € par an, plus que ce gain. Commencez par la maison en 3D, gratuite.`}
+$('c-energie').innerHTML=Object.entries(ENERGIES).map(([k,e])=>`<option value="${k}">${e.nom}</option>`).join('');
+$('c-energie').onchange=$('c-facture').oninput=estimer;estimer();
+
 // ---- Sur téléphone, le panneau du bas se glisse au doigt : réduit (une ligne), moyen (le graphique), haut (tout)
 const petit=matchMedia('(max-width:900px)'),ETATS=['reduit','moyen','haut'];
 let feuille=innerHeight<700&&innerHeight>innerWidth?'reduit':'moyen';
@@ -458,7 +469,7 @@ function aller(){
  tous('[data-page]').forEach(p=>p.hidden=p.dataset.page!==page);
  tous('header nav a').forEach(a=>a.getAttribute('href')==='#'+page?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
  $('panneau').hidden=page==='maison';$('panneau').scrollTop=0;$('panneau').classList.remove('plein');
- if(app)$('slot-app').append(scene);else if(page==='accueil')$('slot-accueil').append(scene);
+ if(app)$('slot-app').append(scene);else if(page==='accueil')$('slot-accueil').append(scene);else if(page==='accueil-c')$('slot-c').append(scene);
  if(AVANCEES.includes(page)&&!avance)changer(true);if(HIVERNALES.includes(page)&&ete)saison(false);
  if(!app){stop();plage='jour';jour=JOURS.length-1;heure=14;vue='ext'}else if(!avant){heure=ete?17:lever();vue='etage'}
  voir(vue);maj();if(!app)scrollTo(0,0);if(page==='accueil')courbe();
