@@ -136,14 +136,10 @@ function feuillage(S,A){const o=new THREE.Object3D(),c=new THREE.Color(),a=new T
 const ECHELLE=[[15,'#5b9fc4'],[17.7,'#f1cf7a'],[21,'#df6b3a']].map(([t,c])=>[t,new THREE.Color(c)]);
 function teinte(c,t){const[a,b]=t<ECHELLE[1][0]?ECHELLE:ECHELLE.slice(1);c.copy(a[1]).lerp(b[1],Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))))}
 function pieces(S){const g=new THREE.Group();for(const[c,n,,p]of D.pieces){if(c!=='ple'||/Placard|Escalier/.test(n))continue;const s=new THREE.Shape(p.map(([x,y])=>new THREE.Vector2(x,y))),salon=/Séjour/.test(n);
-  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshBasicMaterial({color:'#8d979c',transparent:true,opacity:salon?.72:.55,side:2,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.y=2.87;m.userData.piece=salon?'salon':n==='Chambre'?'chambre':n==='Pièce 1'?'bureau':'autre';g.userData[m.userData.piece]=m;g.add(m)}
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshBasicMaterial({color:'#8d979c',transparent:true,opacity:salon?.72:.55,side:2,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.y=2.825;m.userData.piece=salon?'salon':n==='Chambre'?'chambre':n==='Pièce 1'?'bureau':'autre';g.userData[m.userData.piece]=m;g.add(m)}
  S.add(g);return g}
 
-// Le poêle, à l'étage, devant la porte-fenêtre
-function faitPoele(S){poele=new THREE.Group();const m=c=>new THREE.MeshLambertMaterial({color:c}),bo=(w,p,h,x,y,z,mat)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,p),mat);q.position.copy(V(x,y,z));poele.add(q)};
- braise=m('#111111');bo(.5,.5,1.02,7.45,2.6,3.31,m('#26292b'));bo(.04,.3,.36,7.19,2.6,3.38,braise);bo(.54,.54,.04,7.45,2.6,3.84,m('#111314'));lueur=new THREE.PointLight('#ff8a3a',0,6,1.6);lueur.position.copy(V(6.7,2.6,3.6));poele.add(lueur);S.add(poele);
- // le fauteuil du modèle occupait cette place : on retire ses triangles
- S.updateMatrixWorld(true);const v=new THREE.Vector3();S.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.parent==poele||!o.geometry.index)return;const ix=o.geometry.index,dedans=i=>{o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld);return v.x>6.55&&v.x<7.75&&-v.z>2.35&&-v.z<3.55&&v.y>2.805&&v.y<3.85};
-  for(let k=0;k<ix.count;k+=3)if(dedans(ix.getX(k))&&dedans(ix.getX(k+1))&&dedans(ix.getX(k+2))){ix.setX(k+1,ix.getX(k));ix.setX(k+2,ix.getX(k));ix.needsUpdate=true}})}
+// Le poêle est dans le modèle : on ajoute la lueur du feu derrière sa vitre
+function faitPoele(S){poele=new THREE.Group();braise=new THREE.MeshLambertMaterial({color:'#111111'});const q=new THREE.Mesh(new THREE.PlaneGeometry(.32,.36),braise);q.position.copy(V(6.96,3.65,3.45));q.rotation.y=Math.PI;q.material.side=2;poele.add(q);lueur=new THREE.PointLight('#ff8a3a',0,6,1.6);lueur.position.copy(V(6.96,3.2,3.6));poele.add(lueur);S.add(poele)}
 
 go().catch(e=>{console.error(e);const t=attente.querySelector('b');t.textContent='La maison en 3D ne s’affiche pas sur cet appareil. Le reste de la page fonctionne.'});
