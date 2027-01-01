@@ -23,7 +23,7 @@ async function go(){
  for(const o of[...G.scene.children]){const l=o.userData.calque,n=o.userData.name||o.name;if(l=='nap'||l=='don'||/en fleur/i.test(n))continue;const bb=new THREE.Box3().setFromObject(o);
   const gr=l=='ext'&&/^(Terrasse|Garde-corps|Appentis|Auvent)/.test(n)?'extx':l=='meu'&&bb.min.y>2.6&&!/^Linge/.test(n)?'meux':l;o.traverse(q=>{if(q.isMesh)q.material.side=2});parts.push({o,g:gr,l})}
  for(const gr of new Set(parts.map(q=>q.g)))fusion(S,gr);
- raccord(S);feuillage(S,new Int16Array(b));faitPoele(S);const sols=pieces(S);
+ raccord(S);feuillage(S,new Int16Array(b));faitPoele(S);const sols=pieces(S),repere=faitRepere(S);
  attente.hidden=true;
 
  const VUES={ext:[[-11,-22,19],[5,4,2.5]],etage:[[2.2,-8,23],[4.3,4.6,2.8]]};
@@ -55,8 +55,9 @@ async function go(){
    p.copy(V(...t.dataset.p.split(',').map(Number))).project(cam);
    if(!vis||p.z>1){t.style.visibility='hidden';t.trait.style.display='none';continue}
    const ax=(p.x+1)/2*w,ay=(1-p.y)/2*h,n=Math.hypot(ax-cx,ay-cy)||1;
-   L.push({t,ax,ay,x:ax+(ax-cx)/n*ecart*1.4,y:ay+(ay-cy)/n*ecart-(ecart?8:42),w:t.offsetWidth,h:t.offsetHeight})}
-  for(const q of L.sort((a,b)=>a.y-b.y)){
+   L.push({t,ax,ay,x:ax+(ax-cx)/n*ecart*1.4,y:'bas'in t.dataset?ay+32:ay+(ay-cy)/n*ecart-(ecart?8:42),w:t.offsetWidth,h:t.offsetHeight})}
+  for(const q of L)if('bas'in q.t.dataset)pris.push({x:q.ax-11,y:q.ay-11,w:22,h:22}); // le capteur reste visible
+  for(const q of L.sort((a,b)=>('bas'in b.t.dataset)-('bas'in a.t.dataset)||a.y-b.y)){
    const x=Math.max(6,Math.min(w-q.w-6,q.x-q.w/2)),libre=y=>!pris.some(o=>x<o.x+o.w+5&&x+q.w+5>o.x&&y<o.y+o.h+5&&y+q.h+5>o.y),borne=y=>Math.max(hautMin,Math.min(basMax-q.h,y)),y0=borne(q.y-q.h/2);
    let y=null;for(let d=0;d<h;d+=6){const v=[borne(y0+d),borne(y0-d)].find(libre);if(v!==undefined){y=v;break}}
    // plus de place : mieux vaut une bulle de moins que deux l'une sur l'autre
@@ -69,7 +70,7 @@ async function go(){
   cam.position.sub(oc.target).multiplyScalar((window.etat().app?(boite.clientWidth<900?(v==='ext'?.85:.9):v==='ext'?1.2:1.32):v==='ext'?1.05:.95)*(ratio<1.4?Math.min(1.7,1.4/ratio):1)).add(oc.target);oc.update();
   const nv=v==='ext'?2:1;sols.visible=nv===1;
   for(const gr in fus){const vis=!((gr==='toi'&&nv<2)||(gr.startsWith('meu')&&nv===2));for(const m of fus[gr])m.visible=vis}
-  poele.visible=nv===1;vueFaite=v;R.shadowMap.needsUpdate=true;
+  poele.visible=nv===1;repere.visible=nv===1;vueFaite=v;R.shadowMap.needsUpdate=true;
  }
  function maj(){
   const e=window.etat();
@@ -136,14 +137,13 @@ function feuillage(S,A){const o=new THREE.Object3D(),c=new THREE.Color(),a=new T
 const ECHELLE=[[15,'#5b9fc4'],[17.7,'#f1cf7a'],[21,'#df6b3a']].map(([t,c])=>[t,new THREE.Color(c)]);
 function teinte(c,t){const[a,b]=t<ECHELLE[1][0]?ECHELLE:ECHELLE.slice(1);c.copy(a[1]).lerp(b[1],Math.max(0,Math.min(1,(t-a[0])/(b[0]-a[0]))))}
 function pieces(S){const g=new THREE.Group();for(const[c,n,,p]of D.pieces){if(c!=='ple'||/Placard|Escalier/.test(n))continue;const s=new THREE.Shape(p.map(([x,y])=>new THREE.Vector2(x,y))),salon=/Séjour/.test(n);
-  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshBasicMaterial({color:'#8d979c',transparent:true,opacity:salon?.72:.55,side:2,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.y=2.87;m.userData.piece=salon?'salon':n==='Chambre'?'chambre':n==='Pièce 1'?'bureau':'autre';g.userData[m.userData.piece]=m;g.add(m)}
+  const m=new THREE.Mesh(new THREE.ShapeGeometry(s),new THREE.MeshBasicMaterial({color:'#8d979c',transparent:true,opacity:salon?.72:.55,side:2,depthWrite:false,toneMapped:false}));m.rotation.x=-Math.PI/2;m.position.y=2.825;m.userData.piece=salon?'salon':n==='Chambre'?'chambre':n==='Pièce 1'?'bureau':'autre';g.userData[m.userData.piece]=m;g.add(m)}
  S.add(g);return g}
 
-// Le poêle, à l'étage, devant la porte-fenêtre
-function faitPoele(S){poele=new THREE.Group();const m=c=>new THREE.MeshLambertMaterial({color:c}),bo=(w,p,h,x,y,z,mat)=>{const q=new THREE.Mesh(new THREE.BoxGeometry(w,h,p),mat);q.position.copy(V(x,y,z));poele.add(q)};
- braise=m('#111111');bo(.5,.5,1.02,7.45,2.6,3.31,m('#26292b'));bo(.04,.3,.36,7.19,2.6,3.38,braise);bo(.54,.54,.04,7.45,2.6,3.84,m('#111314'));lueur=new THREE.PointLight('#ff8a3a',0,6,1.6);lueur.position.copy(V(6.7,2.6,3.6));poele.add(lueur);S.add(poele);
- // le fauteuil du modèle occupait cette place : on retire ses triangles
- S.updateMatrixWorld(true);const v=new THREE.Vector3();S.traverse(o=>{if(!o.isMesh||o.isInstancedMesh||o.parent==poele||!o.geometry.index)return;const ix=o.geometry.index,dedans=i=>{o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld);return v.x>6.55&&v.x<7.75&&-v.z>2.35&&-v.z<3.55&&v.y>2.805&&v.y<3.85};
-  for(let k=0;k<ix.count;k+=3)if(dedans(ix.getX(k))&&dedans(ix.getX(k+1))&&dedans(ix.getX(k+2))){ix.setX(k+1,ix.getX(k));ix.setX(k+2,ix.getX(k));ix.needsUpdate=true}})}
+// Le poêle est dans le modèle : on ajoute la lueur du feu derrière sa vitre
+function faitPoele(S){poele=new THREE.Group();braise=new THREE.MeshLambertMaterial({color:'#111111'});const q=new THREE.Mesh(new THREE.PlaneGeometry(.32,.36),braise);q.position.copy(V(6.96,3.65,3.45));q.rotation.y=Math.PI;q.material.side=2;poele.add(q);lueur=new THREE.PointLight('#ff8a3a',0,6,1.6);lueur.position.copy(V(6.96,3.2,3.6));poele.add(lueur);S.add(poele)}
+
+// Le capteur ne fait que 7 cm : un anneau vert, toujours visible à l'étage, le fait repérer
+function faitRepere(S){const a=new THREE.Mesh(new THREE.RingGeometry(.3,.42,40),new THREE.MeshBasicMaterial({color:'#2f8f4e',side:2,depthTest:false,transparent:true,toneMapped:false}));a.position.copy(V(4.29,4.56,3.46));a.renderOrder=9;a.onBeforeRender=(r,s,c)=>{a.quaternion.copy(c.quaternion);a.updateMatrixWorld()};S.add(a);return a}
 
 go().catch(e=>{console.error(e);const t=attente.querySelector('b');t.textContent='La maison en 3D ne s’affiche pas sur cet appareil. Le reste de la page fonctionne.'});
